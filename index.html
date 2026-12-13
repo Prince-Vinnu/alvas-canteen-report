@@ -687,7 +687,7 @@
        CONSTANTS & DEFAULT WEEKLY MENU
     ===================================================================== */
     const DEFAULT_FIREBASE_URL = "https://aimsarc-cis-canteen-cms-default-rtdb.asia-southeast1.firebasedatabase.app";
-    const STORAGE_KEY_DATA = "alvas_cis_canteen_cms_v2";
+    const STORAGE_KEY_DATA = "alvas_cis_alvas_canteen";
     const STORAGE_KEY_DEVICE_STAFF = "alvas_cis_device_staff_name";
     const STORAGE_KEY_ADMIN_PWD = "alvas_cis_admin_password";
     const STORAGE_KEY_FIREBASE_URL = "alvas_cis_firebase_url";
@@ -2791,7 +2791,7 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
     }
 
     async function pushToFirebase(silent = false) {
-      const url = `${getFirebaseBaseUrl()}/canteen_cms_v2.json`;
+      const url = `${getFirebaseBaseUrl()}/alvas_canteen.json`;
       try {
         setSyncBadge("Syncing...", true);
         const payload = {
@@ -2818,7 +2818,7 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
     }
 
     async function pullFromFirebase(silent = false) {
-      const url = `${getFirebaseBaseUrl()}/canteen_cms_v2.json`;
+      const url = `${getFirebaseBaseUrl()}/alvas_canteen.json`;
       try {
         const res = await fetch(url);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
