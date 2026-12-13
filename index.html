@@ -1,0 +1,2942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Chef's Touch — ALVA'S CIS Canteen CMS</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"] { -moz-appearance: textfield; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    #sticky-session-bar {
+      position: sticky;
+      top: var(--header-offset, 118px);
+      z-index: 30;
+      background: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
+    }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-900 min-h-screen pb-14">
+
+  <!-- MAIN FIXED DARK SLATE HEADER -->
+  <header id="app-top-header" class="sticky top-0 z-40 bg-slate-900 text-white shadow-lg border-b border-slate-800">
+    <!-- Top Brand & Controls Row -->
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-red-600 flex items-center justify-center font-black text-white text-sm tracking-tight shadow">
+          CIS
+        </div>
+        <div>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-extrabold text-sm sm:text-base tracking-tight text-white">ALVA'S CIS</span>
+            <span class="px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/30 rounded">
+              CHEF'S TOUCH
+            </span>
+          </div>
+          <p class="text-[11px] text-slate-400 leading-tight">Production Indent &amp; Cost Control</p>
+        </div>
+      </div>
+
+      <!-- Right Action Pills -->
+      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+        <!-- Fixed Device Staff Badge (No post-setup edit button) -->
+        <div id="device-staff-badge" class="hidden items-center gap-1.5 px-2.5 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/40 text-indigo-200 text-xs font-semibold">
+          <span>👤</span>
+          <span id="device-staff-name-label">Staff</span>
+        </div>
+
+        <button id="btn-change-pwd" onclick="openChangePasswordModal()" class="hidden items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-300 text-xs font-semibold transition">
+          🔑 Password
+        </button>
+
+        <button id="btn-admin-toggle" onclick="handleAdminButtonClick()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition">
+          <span id="admin-lock-icon">🔒</span>
+          <span id="admin-btn-text">Admin</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/40 text-emerald-300 text-xs font-semibold transition" title="Firebase Sync & Backup Settings">
+          <span id="sync-dot" class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span id="sync-status-text">Live Auto-Sync</span>
+          <span class="text-slate-300">⚙️</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Date Navigation Row -->
+    <div class="bg-slate-800/95 border-b border-slate-700/80">
+      <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex items-center justify-between gap-2">
+        <button id="btn-prev-date" onclick="changeDateBy(-1)" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center font-bold transition disabled:opacity-35 disabled:pointer-events-none" title="Previous Day">
+          &lt;
+        </button>
+
+        <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 bg-slate-900 border border-slate-600 rounded-lg px-3 py-1">
+            <input id="date-picker-input" type="date" onchange="onDatePickerChange(this.value)" class="bg-transparent text-white text-xs sm:text-sm font-bold focus:outline-none cursor-pointer" />
+            <span id="day-name-pill" class="px-2 py-0.5 text-[11px] font-extrabold uppercase rounded bg-blue-600/30 text-blue-300 border border-blue-500/40">
+              SUN
+            </span>
+          </div>
+          <span id="staff-today-badge" class="hidden px-2 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-semibold">
+            Today Only
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="btn-next-date" onclick="changeDateBy(1)" class="w-8 h-8 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 flex items-center justify-center font-bold transition disabled:opacity-35 disabled:pointer-events-none" title="Next Day">
+            &gt;
+          </button>
+          <button id="btn-plan-tomorrow" onclick="jumpToTomorrowPlan()" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow transition">
+            Plan Tomorrow &rarr;
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Primary 4-Tab Navigation -->
+    <nav class="bg-slate-900">
+      <div class="max-w-6xl mx-auto px-2 sm:px-5 py-2 grid grid-cols-4 gap-1.5 sm:gap-2">
+        <button id="tab-btn-staff" onclick="switchTab('staff')" class="tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow">
+          <span>⚖️</span>
+          <span class="truncate">Staff Weight Entry</span>
+        </button>
+        <button id="tab-btn-plan" onclick="switchTab('plan')" class="tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <span>📋</span>
+          <span class="truncate">Production Plan</span>
+          <span class="tab-lock-badge text-[10px]">🔒</span>
+        </button>
+        <button id="tab-btn-menu" onclick="switchTab('menu')" class="tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <span>📅</span>
+          <span class="truncate">Weekly Menu Upload</span>
+          <span class="tab-lock-badge text-[10px]">🔒</span>
+        </button>
+        <button id="tab-btn-reports" onclick="switchTab('reports')" class="tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700">
+          <span>📊</span>
+          <span class="truncate">Reports &amp; Excel</span>
+          <span class="tab-lock-badge text-[10px]">🔒</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- FROZEN / STICKY SESSION SWITCHER BAR (UNCLIPPED) -->
+  <div id="sticky-session-bar">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2 flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+      <button onclick="handleSessionBarClick('BREAKFAST')" data-sess="BREAKFAST" class="sess-pill flex-1 min-w-[92px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-blue-600 text-white shadow-sm">
+        BREAKFAST
+      </button>
+      <button onclick="handleSessionBarClick('LUNCH')" data-sess="LUNCH" class="sess-pill flex-1 min-w-[82px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        LUNCH
+      </button>
+      <button onclick="handleSessionBarClick('HI-TEA')" data-sess="HI-TEA" class="sess-pill flex-1 min-w-[82px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        HI-TEA
+      </button>
+      <button onclick="handleSessionBarClick('DINNER')" data-sess="DINNER" class="sess-pill flex-1 min-w-[82px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+        DINNER
+      </button>
+    </div>
+  </div>
+
+  <!-- DATE LOCK BANNER -->
+  <div id="date-lock-banner" class="hidden max-w-6xl mx-auto px-3 sm:px-5 pt-3">
+    <div class="bg-amber-50 border border-amber-300 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+      <div class="flex items-center gap-2 text-xs sm:text-sm font-semibold text-amber-900">
+        <span>🔒</span>
+        <span id="date-lock-banner-text">This date's report has been shared and locked against further edits.</span>
+      </div>
+      <button id="btn-override-lock" onclick="toggleDateOverrideLock()" class="hidden px-3 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm transition">
+        Unlock Date for Editing
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <main class="max-w-6xl mx-auto px-3 sm:px-5 pt-4">
+
+    <!-- =========================================================
+         TAB 1: STAFF WEIGHT ENTRY
+    ========================================================== -->
+    <section id="view-staff" class="space-y-4">
+      <!-- Session Header & Plate Controls Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 id="staff-session-title" class="text-lg font-extrabold text-slate-900 uppercase">BREAKFAST</h2>
+              <span id="staff-item-count-badge" class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-xs font-bold">0 items</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">Supports batch addition like <span class="font-mono font-semibold text-blue-600">20.20 + 8.52</span></p>
+          </div>
+          <button id="btn-staff-add-item" onclick="openAddItemModal('staff')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+            <span>+</span>
+            <span>Add / Veg Change</span>
+          </button>
+        </div>
+
+        <!-- 3-Column Session Metrics: Expected Plates | Actual Plates | Plate Wastage -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-3">
+          <div class="bg-slate-50 border border-slate-200 rounded-xl p-3">
+            <label for="staff-expected-plates" class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+              EXPECTED PLATES
+            </label>
+            <input id="staff-expected-plates" type="number" min="0" step="1" oninput="onStaffExpectedPlatesChange(this.value)" placeholder="0" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-base font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3">
+            <label for="staff-actual-plates" class="block text-[11px] font-extrabold uppercase tracking-wider text-blue-700 mb-1">
+              ACTUAL PLATES SERVED
+            </label>
+            <input id="staff-actual-plates" type="number" min="0" step="1" oninput="onStaffActualPlatesChange(this.value)" placeholder="Enter plate count" class="w-full bg-white border border-blue-300 rounded-lg px-3 py-2 text-base font-extrabold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+
+          <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3">
+            <label for="staff-plate-wastage" class="block text-[11px] font-extrabold uppercase tracking-wider text-rose-700 mb-1">
+              PLATE WASTAGE (KG)
+            </label>
+            <input id="staff-plate-wastage" type="number" min="0" step="0.01" oninput="onStaffPlateWastageChange(this.value)" placeholder="0.00" class="w-full bg-white border border-rose-300 rounded-lg px-3 py-2 text-base font-extrabold text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Staff Items List -->
+      <div id="staff-items-container" class="space-y-3"></div>
+    </section>
+
+    <!-- =========================================================
+         TAB 2: PRODUCTION PLAN (ADMIN)
+    ========================================================== -->
+    <section id="view-plan" class="hidden space-y-4">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Production Indent Plan</h2>
+            <p class="text-xs text-slate-500">Plan tomorrow's or full week's indent &amp; share with kitchen team</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="jumpToTomorrowPlan()" class="px-3 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 text-xs font-bold transition">
+              Load Tomorrow
+            </button>
+            <button onclick="shareProductionPlanWhatsApp()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>📲</span>
+              <span>Share Plan on WhatsApp</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Supervisor & In-Charge -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-3">
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">LOCATION SUPERVISOR</label>
+            <input id="plan-supervisor-input" type="text" oninput="updateDayMeta('supervisor', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-extrabold uppercase tracking-wider text-slate-500 mb-1">PRODUCTION IN-CHARGE</label>
+            <input id="plan-incharge-input" type="text" oninput="updateDayMeta('incharge', this.value)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Expected Headcount / Plates Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <h3 id="plan-headcount-title" class="text-sm font-extrabold text-slate-900">Expected Headcount / Plates (BREAKFAST)</h3>
+          <span id="plan-headcount-badge" class="px-2.5 py-1 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-extrabold">
+            Expected: 132
+          </span>
+        </div>
+        <div class="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+          <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-2.5">
+            <label class="block text-[10px] font-extrabold uppercase text-rose-700 mb-1">BOYS</label>
+            <input id="hc-boys" type="number" min="0" oninput="onHeadcountBreakdownChange('boys', this.value)" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-2.5">
+            <label class="block text-[10px] font-extrabold uppercase text-rose-700 mb-1">GIRLS</label>
+            <input id="hc-girls" type="number" min="0" oninput="onHeadcountBreakdownChange('girls', this.value)" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-2.5">
+            <label class="block text-[10px] font-extrabold uppercase text-rose-700 mb-1">WARDENS</label>
+            <input id="hc-wardens" type="number" min="0" oninput="onHeadcountBreakdownChange('wardens', this.value)" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="bg-rose-50/60 border border-rose-200 rounded-xl p-2.5">
+            <label class="block text-[10px] font-extrabold uppercase text-rose-700 mb-1">M-SHIP</label>
+            <input id="hc-mship" type="number" min="0" oninput="onHeadcountBreakdownChange('mship', this.value)" class="w-full bg-white border border-rose-200 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+          <div class="col-span-2 sm:col-span-1 bg-blue-50 border border-blue-300 rounded-xl p-2.5">
+            <label class="block text-[10px] font-extrabold uppercase text-blue-700 mb-1">EXPECTED PLATES</label>
+            <input id="plan-expected-plates" type="number" min="0" oninput="onPlanExpectedPlatesDirectChange(this.value)" class="w-full bg-white border border-blue-300 rounded-lg px-2.5 py-1.5 text-sm font-extrabold text-blue-950 focus:outline-none focus:ring-2 focus:ring-blue-500" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Planned Menu Items List -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <h3 class="text-sm font-extrabold text-slate-900">Menu Items &amp; Planned Indent (Ltr / Kg / Pcs)</h3>
+          <button onclick="openAddItemModal('plan')" class="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shadow-sm transition">
+            + Add Item
+          </button>
+        </div>
+        <div id="plan-items-list" class="divide-y divide-slate-100 mt-2"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 3: WEEKLY MENU UPLOAD (ADMIN)
+    ========================================================== -->
+    <section id="view-menu" class="hidden space-y-4">
+      <!-- Upload / Import Banner -->
+      <div class="bg-slate-900 text-white rounded-2xl p-5 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <span class="inline-block px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              WEEKLY MENU MANAGER
+            </span>
+            <h2 class="text-lg sm:text-xl font-extrabold">Upload Weekly Menu Chart</h2>
+            <p class="text-xs text-slate-300 mt-0.5">Upload weekly menu photo (with optional Gemini API OCR in ⚙️), paste text, or customize each day's dishes &amp; UOMs below.</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs sm:text-sm font-extrabold shadow transition flex items-center gap-1.5">
+              <span>🖼️</span>
+              <span>Select Menu Image</span>
+              <input type="file" accept="image/*" onchange="handleMenuImageUpload(event)" class="hidden" />
+            </label>
+            <button onclick="openBulkMenuPasteModal()" class="px-3.5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow transition">
+              📋 Paste / Import Menu
+            </button>
+          </div>
+        </div>
+        <div id="menu-upload-status" class="mt-3 text-xs text-slate-300 bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2">
+          Ready to customize or import weekly menu for the selected date.
+        </div>
+      </div>
+
+      <!-- Day Menu Editor Card -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h3 id="menu-editor-date-title" class="text-base font-extrabold text-slate-900">Menu for 13/12/2026 (Sunday)</h3>
+            <p class="text-xs text-slate-500">Edit dishes, order, or default UOMs for this date (applies across all tabs)</p>
+          </div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="clearCurrentDayMenu()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-bold transition">
+              Clear This Day
+            </button>
+            <button onclick="resetToDefaultWeeklyMenu()" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              Restore Sample Week
+            </button>
+            <button onclick="saveWeeklyMenuExplicit()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition">
+              Save Weekly Menu
+            </button>
+          </div>
+        </div>
+
+        <div id="menu-sessions-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-4"></div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         TAB 4: REPORTS & EXCEL (ADMIN)
+    ========================================================== -->
+    <section id="view-reports" class="hidden space-y-4">
+      <!-- Top Action Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <!-- Cost Control WhatsApp Group -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between gap-3">
+          <div>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">COST CONTROL WHATSAPP GROUP</span>
+              <button id="btn-toggle-share-lock" onclick="toggleReportSharedStatus()" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-bold transition">
+                🔒 Mark Report Shared / Lock Day
+              </button>
+            </div>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Share Today's Wastage Report</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Sharing automatically locks this date's entries so staff cannot modify them afterward.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="shareWastageWhatsApp()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>📲</span>
+              <span>Share Text to WhatsApp</span>
+            </button>
+            <button onclick="downloadReportPNG()" class="py-2.5 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>🖼️</span>
+              <span>Download / Share PNG</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Automated Excel (.xlsx) -->
+        <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between gap-3">
+          <div>
+            <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">AUTOMATED EXCEL (.XLSX)</span>
+            <h3 class="text-base font-extrabold text-slate-900 mt-1">Daily &amp; Full-Month Multi-Tab Excel</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Generates <span class="font-mono">.xlsx</span> sheets (<span class="font-mono">07-12-2026, 08-12-2026...</span>) with live Excel formulas.</p>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportExcelWorkbook('daily')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
+              <span>📄</span>
+              <span>Today's Excel</span>
+            </button>
+            <button onclick="exportExcelWorkbook('monthly')" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-center gap-1.5">
+              <span>📚</span>
+              <span>Full Month Excel</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Preview Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2 px-1">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">WASTAGE REPORT PREVIEW</span>
+          <button id="btn-report-filter-mode" onclick="toggleReportFilterMode()" class="px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 text-xs font-bold hover:bg-slate-50 transition">
+            Showing: All Day Items
+          </button>
+        </div>
+        <button onclick="copySummaryText()" class="text-xs font-bold text-blue-600 hover:text-blue-800 underline">
+          Copy Summary Text
+        </button>
+      </div>
+
+      <!-- SHAREABLE REPORT CARD (STRICTLY NO "ADDED BY" METADATA INSIDE THIS CARD) -->
+      <div id="report-scroll-wrapper" class="overflow-x-auto rounded-2xl shadow-md border border-slate-300 bg-white">
+        <div id="printable-report-card" class="bg-white min-w-[920px] text-slate-900">
+          <!-- Report Header Banner -->
+          <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+            <div>
+              <h2 id="rep-title-date" class="text-lg sm:text-xl font-extrabold tracking-tight">Wastage Report of (Date: 13/12/2026)</h2>
+              <p class="text-xs text-slate-300 mt-0.5">UNIT: ALVA'S CIS — Production Indent &amp; Wastages</p>
+            </div>
+            <div class="text-right">
+              <div id="rep-right-date" class="text-sm font-extrabold font-mono">DATE: 13/12/2026</div>
+              <div id="rep-right-day" class="text-xs text-slate-300">DAY: Sunday</div>
+            </div>
+          </div>
+
+          <!-- Report Table -->
+          <table class="w-full border-collapse text-xs">
+            <tbody id="report-table-body"></tbody>
+            <tfoot id="report-table-foot"></tfoot>
+          </table>
+
+          <!-- Report Footer Signatures & Plate Totals -->
+          <div class="bg-slate-100 border-t border-slate-300 px-5 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] font-extrabold text-slate-700">
+            <div>LOCATION SUPERVISOR: <span id="rep-foot-supervisor" class="text-slate-900">NATESH</span></div>
+            <div id="rep-foot-plates" class="text-slate-900">EXPECTED PLATES: 0 | ACTUAL PLATES: 0 | PLATE WASTAGE: 0.00 Kg</div>
+            <div>PRODUCTION IN-CHARGE: <span id="rep-foot-incharge" class="text-slate-900">RAJENDRA YADAV</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INTERNAL ADMIN AUDIT LOG (OUTSIDE SHAREABLE REPORT) -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+        <div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-100">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-900">Staff Activity &amp; Item Addition Log (Internal Admin View)</h3>
+            <p id="audit-log-subtitle" class="text-xs text-slate-500">Tracks which device/staff member added or modified items</p>
+          </div>
+          <span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-extrabold uppercase">Not in Shared Report</span>
+        </div>
+        <div id="audit-log-list" class="divide-y divide-slate-100 mt-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- =========================================================
+       MODAL 1: FIRST-OPEN DEVICE STAFF NAME SETUP (MANDATORY ONCE)
+  ========================================================== -->
+  <div id="modal-device-name" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-11 h-11 rounded-xl bg-blue-600 text-white flex items-center justify-center text-xl font-bold shadow">
+          👤
+        </div>
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Welcome to ALVA'S CIS</h3>
+          <p class="text-xs text-slate-500">Enter your full name once to register this phone</p>
+        </div>
+      </div>
+
+      <label for="input-device-staff-name" class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-1.5">
+        Your Full Name (Staff / Supervisor)
+      </label>
+      <input id="input-device-staff-name" type="text" placeholder="Enter your full name" onkeydown="if(event.key==='Enter') saveInitialDeviceStaffName()" class="w-full border-2 border-blue-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-600" />
+
+      <p class="text-[11px] text-slate-500 mt-3 leading-relaxed">
+        Your name stays permanently saved on this device and is automatically recorded whenever you add a dish or update weights.
+      </p>
+
+      <button onclick="saveInitialDeviceStaffName()" class="mt-4 w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold shadow transition">
+        Save Name &amp; Start
+      </button>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 2: ADMIN PASSWORD UNLOCK (NO PASSWORD HINT)
+  ========================================================== -->
+  <div id="modal-admin-login" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center text-lg">🔒</div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">Admin Access Required</h3>
+            <p id="admin-login-subtitle" class="text-xs text-slate-500">Enter password to unlock Admin controls</p>
+          </div>
+        </div>
+        <button onclick="closeAdminLoginModal()" class="text-slate-400 hover:text-slate-700 text-lg font-bold">&times;</button>
+      </div>
+
+      <label class="block text-xs font-bold text-slate-700 mb-1">Admin Password</label>
+      <input id="input-admin-password" type="password" placeholder="Enter Admin Password" onkeydown="if(event.key==='Enter') submitAdminLogin()" class="w-full border-2 border-blue-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 focus:outline-none" />
+      <p id="admin-login-error" class="hidden text-xs font-bold text-rose-600 mt-1.5">Incorrect password. Please try again.</p>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <button onclick="closeAdminLoginModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          Cancel
+        </button>
+        <button onclick="submitAdminLogin()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+          Unlock
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 3: ADD MENU ITEM (#1 TO #10 + BOTTOM POSITIONING)
+  ========================================================== -->
+  <div id="modal-add-item" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Add Menu Item</h3>
+        <button onclick="closeAddItemModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Session</label>
+          <select id="add-item-session" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 bg-white">
+            <option value="BREAKFAST">BREAKFAST</option>
+            <option value="LUNCH">LUNCH</option>
+            <option value="HI-TEA">HI-TEA</option>
+            <option value="DINNER">DINNER</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Item / Dish Name</label>
+          <input id="add-item-name" type="text" placeholder="e.g. TOSSED SALAD" onkeydown="if(event.key==='Enter') confirmAddMenuItem()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 uppercase" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Unit of Measure (UOM)</label>
+          <select id="add-item-uom" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 bg-white">
+            <option value="Kg">Kg</option>
+            <option value="Pcs">Pcs</option>
+            <option value="Ltr">Ltr</option>
+            <option value="Gms">Gms</option>
+            <option value="Ml">Ml</option>
+            <option value="Pkt">Pkt</option>
+            <option value="Box">Box</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Position in List</label>
+          <select id="add-item-position" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm font-bold text-slate-900 bg-white">
+            <option value="0">#1 (First in List)</option>
+            <option value="1">#2</option>
+            <option value="2">#3</option>
+            <option value="3">#4</option>
+            <option value="4">#5</option>
+            <option value="5">#6</option>
+            <option value="6">#7</option>
+            <option value="7">#8</option>
+            <option value="8">#9</option>
+            <option value="9">#10</option>
+            <option value="BOTTOM" selected>Bottom (End of List)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button onclick="closeAddItemModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+          Cancel
+        </button>
+        <button onclick="confirmAddMenuItem()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">
+          Add Item
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 4: CHANGE ADMIN PASSWORD
+  ========================================================== -->
+  <div id="modal-change-password" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Change Admin Password</h3>
+        <button onclick="closeChangePasswordModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">New Admin Password</label>
+          <input id="input-new-admin-pwd" type="password" placeholder="Enter new password" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Confirm Password</label>
+          <input id="input-confirm-admin-pwd" type="password" placeholder="Re-enter password" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold" />
+        </div>
+      </div>
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <button onclick="closeChangePasswordModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button onclick="saveNewAdminPassword()" class="py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">Save Password</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 5: FIREBASE SYNC & BACKUP SETTINGS
+  ========================================================== -->
+  <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <h3 class="text-base font-extrabold text-slate-900">Cloud Sync &amp; Backup Settings</h3>
+        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Firebase Realtime Database URL</label>
+          <input id="input-firebase-url" type="text" class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-slate-800" />
+        </div>
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">Optional Gemini API Key (For Menu Image OCR)</label>
+          <input id="input-gemini-key" type="password" placeholder="AIzaSy..." class="w-full border border-slate-300 rounded-xl px-3 py-2 font-mono text-xs text-slate-800" />
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-2">
+          <button onclick="forcePushToFirebase()" class="py-2 px-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold">
+            Push Local &rarr; Cloud
+          </button>
+          <button onclick="pullFromFirebase()" class="py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
+            Pull Cloud &rarr; Local
+          </button>
+        </div>
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button onclick="exportBackupJSON()" class="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold">
+            Download JSON Backup
+          </button>
+          <label class="cursor-pointer py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-center">
+            Restore JSON Backup
+            <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+      <div class="mt-4 flex justify-end gap-2">
+        <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Close</button>
+        <button onclick="saveSettingsModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold">Save Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 6: BULK PASTE / IMPORT WEEKLY MENU
+  ========================================================== -->
+  <div id="modal-bulk-menu" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Paste / Import Menu for Selected Date</h3>
+          <p class="text-xs text-slate-500">Format: <span class="font-mono">BREAKFAST: IDLI (Pcs), SAMBAR (Kg), CHUTNEY (Kg)</span></p>
+        </div>
+        <button onclick="closeBulkMenuPasteModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+      <textarea id="bulk-menu-textarea" rows="8" placeholder="BREAKFAST: IDLI (Pcs), VADA (Pcs), SAMBAR (Kg), CHUTNEY (Kg), TEA (Ltr), COFFEE (Ltr), MILK (Ltr)&#10;LUNCH: CHAPATHI (Pcs), VEG KURMA (Kg), STEAM RICE (Kg), DAL FRY (Kg), RASAM (Kg), CURD (Kg), PICKLE (Kg)&#10;HI-TEA: BAJJI (Pcs), TEA (Ltr), COFFEE (Ltr), MILK (Ltr)&#10;DINNER: PULKA (Pcs), PANEER MASALA (Kg), JEERA RICE (Kg), DAL TADKA (Kg)" class="w-full border border-slate-300 rounded-xl p-3 text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+      <div class="grid grid-cols-2 gap-2.5 mt-4">
+        <button onclick="closeBulkMenuPasteModal()" class="py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-bold">Cancel</button>
+        <button onclick="applyBulkPastedMenu()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold">Apply Menu to Date</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
+    <div id="toast-msg" class="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700"></div>
+  </div>
+
+  <script>
+    /* =====================================================================
+       CONSTANTS & DEFAULT WEEKLY MENU
+    ===================================================================== */
+    const DEFAULT_FIREBASE_URL = "https://aimsarc-cis-canteen-cms-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const STORAGE_KEY_DATA = "alvas_cis_canteen_cms_v2";
+    const STORAGE_KEY_DEVICE_STAFF = "alvas_cis_device_staff_name";
+    const STORAGE_KEY_ADMIN_PWD = "alvas_cis_admin_password";
+    const STORAGE_KEY_FIREBASE_URL = "alvas_cis_firebase_url";
+    const STORAGE_KEY_GEMINI_KEY = "alvas_cis_gemini_key";
+
+    const SESSIONS = ["BREAKFAST", "LUNCH", "HI-TEA", "DINNER"];
+    const DAYS_OF_WEEK = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+    const SHORT_DAYS = ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"];
+
+    const DEFAULT_WEEKLY_TEMPLATE = {
+      0: {
+        BREAKFAST: [
+          { name: "MASALA DOSA", uom: "Pcs" },
+          { name: "ALU BHAJI", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "PEAS CORN RICE", uom: "Kg" },
+          { name: "MIX RAITHA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "M. CUCUMBER SAMBAR", uom: "Kg" },
+          { name: "CURRY LEAF RASAM", uom: "Kg" },
+          { name: "PEAS CABBAGE DRY", uom: "Kg" },
+          { name: "MIX VEG SALAD", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "ONION PAKODA", uom: "Kg" },
+          { name: "TOMATO SAUCE", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "CHICKEN MASALA / PANEER", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "DAL FRY", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      1: {
+        BREAKFAST: [
+          { name: "MENTHE BATH", uom: "Kg" },
+          { name: "SEMIYA PULAV", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "VEG PULAV", uom: "Kg" },
+          { name: "RAITHA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "BRINJAL SAMBAR", uom: "Kg" },
+          { name: "TAMARIND RASAM", uom: "Kg" },
+          { name: "RADDISH MOONG GASSI", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "MADDUR VADA", uom: "Pcs" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "MIX VEG KURMA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "TOMATO DAL", uom: "Kg" },
+          { name: "PEPPER RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      2: {
+        BREAKFAST: [
+          { name: "IDLI", uom: "Pcs" },
+          { name: "VADA", uom: "Pcs" },
+          { name: "SAMBAR", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "ALOO MUTTER", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "DRUMSTICK SAMBAR", uom: "Kg" },
+          { name: "GARLIC RASAM", uom: "Kg" },
+          { name: "BEANS PORIYAL", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "BANANA BUNS", uom: "Pcs" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "JEERA RICE", uom: "Kg" },
+          { name: "DAL MAKHANI", uom: "Kg" },
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "BHINDI FRY", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      3: {
+        BREAKFAST: [
+          { name: "POORI", uom: "Pcs" },
+          { name: "ALOO SAGU", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "CHANA MASALA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "MIX VEG SAMBAR", uom: "Kg" },
+          { name: "TOMATO RASAM", uom: "Kg" },
+          { name: "CABBAGE PORIYAL", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "VEG PUFF", uom: "Pcs" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "EGG CURRY / PANEER BUTTER", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "DAL TADKA", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      4: {
+        BREAKFAST: [
+          { name: "SET DOSA", uom: "Pcs" },
+          { name: "VEG KURMA", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "ALU BENDI MASALA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "BOILED RICE", uom: "Kg" },
+          { name: "RED PUMPKIN SAMBAR", uom: "Kg" },
+          { name: "CORIANDER RASAM", uom: "Kg" },
+          { name: "CABBAGE PORIYAL", uom: "Kg" },
+          { name: "FRYUMS", uom: "Pcs" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "BREAD PAKODA", uom: "Pcs" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "JEERA CHAPATHI", uom: "Pcs" },
+          { name: "KADI PAKODA", uom: "Kg" },
+          { name: "BEETROOT SAMBAR", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "HORSEGRAM RASAM", uom: "Kg" },
+          { name: "ALU GOBHI DRY", uom: "Kg" },
+          { name: "CHANADAL PAYASA", uom: "Kg" },
+          { name: "PAPAD", uom: "Pcs" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      5: {
+        BREAKFAST: [
+          { name: "KHARA BATH", uom: "Kg" },
+          { name: "PINEAPPLE SHEERA", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "VANGI BATH", uom: "Kg" },
+          { name: "GARLIC CHUTNEY", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "BOILED RICE", uom: "Kg" },
+          { name: "DALMA", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "SAMOSA", uom: "Pcs" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "MUTTER PANEER", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "DAL FRY", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      },
+      6: {
+        BREAKFAST: [
+          { name: "TOMATO RICE", uom: "Kg" },
+          { name: "POHA", uom: "Kg" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        LUNCH: [
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "RAJMA MASALA", uom: "Kg" },
+          { name: "STEAM RICE", uom: "Kg" },
+          { name: "VEG SAMBAR", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "BHINDI PORIYAL", uom: "Kg" },
+          { name: "CURD", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ],
+        "HI-TEA": [
+          { name: "GOLI BAJE", uom: "Pcs" },
+          { name: "CHUTNEY", uom: "Kg" },
+          { name: "TEA", uom: "Ltr" },
+          { name: "COFFEE", uom: "Ltr" },
+          { name: "MILK", uom: "Ltr" }
+        ],
+        DINNER: [
+          { name: "VEG FRIED RICE", uom: "Kg" },
+          { name: "GOBI MANCHURIAN", uom: "Kg" },
+          { name: "CHAPATHI", uom: "Pcs" },
+          { name: "DAL TADKA", uom: "Kg" },
+          { name: "RASAM", uom: "Kg" },
+          { name: "PICKLE", uom: "Kg" }
+        ]
+      }
+    };
+
+    /* =====================================================================
+       APPLICATION STATE
+    ===================================================================== */
+    const state = {
+      selectedDate: getTodayStr(),
+      activeTab: "staff",
+      activeSession: "BREAKFAST",
+      isAdmin: false,
+      pendingTabAfterLogin: null,
+      addModalSourceTab: "staff",
+      reportShowAllItems: true,
+      db: {
+        dayData: {},
+        customMenusByDate: {},
+        weeklyTemplate: JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE)),
+        auditLogs: []
+      }
+    };
+
+    let syncTimer = null;
+    let pollInterval = null;
+    let lastCloudTimestamp = 0;
+
+    /* =====================================================================
+       INITIALIZATION & STICKY OFFSET SYNC
+    ===================================================================== */
+    window.addEventListener("DOMContentLoaded", () => {
+      syncStickyBarOffsets();
+      window.addEventListener("resize", syncStickyBarOffsets);
+
+      loadFromLocalStorage();
+      initDeviceStaffIdentity();
+      updateAdminUI();
+      setDateUI(state.selectedDate);
+      renderAll();
+
+      pullFromFirebase(true);
+      pollInterval = setInterval(() => pullFromFirebase(true), 8000);
+    });
+
+    function syncStickyBarOffsets() {
+      const hdr = document.getElementById("app-top-header");
+      if (hdr) {
+        document.documentElement.style.setProperty("--header-offset", hdr.offsetHeight + "px");
+      }
+    }
+
+    function showToast(msg) {
+      const box = document.getElementById("toast-box");
+      const label = document.getElementById("toast-msg");
+      if (!box || !label) return;
+      label.textContent = msg;
+      box.classList.remove("opacity-0");
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => box.classList.add("opacity-0"), 2400);
+    }
+
+    /* =====================================================================
+       DEVICE STAFF IDENTITY (FIRST-OPEN PROMPT, LOCKED ONCE SET)
+    ===================================================================== */
+    function getDeviceStaffName() {
+      return (localStorage.getItem(STORAGE_KEY_DEVICE_STAFF) || "").trim();
+    }
+
+    function initDeviceStaffIdentity() {
+      const saved = getDeviceStaffName();
+      const badge = document.getElementById("device-staff-badge");
+      const label = document.getElementById("device-staff-name-label");
+      const modal = document.getElementById("modal-device-name");
+
+      if (saved) {
+        if (label) label.textContent = saved;
+        if (badge) {
+          badge.classList.remove("hidden");
+          badge.classList.add("inline-flex");
+        }
+        if (modal) modal.classList.add("hidden");
+      } else {
+        if (modal) modal.classList.remove("hidden");
+        setTimeout(() => {
+          const inp = document.getElementById("input-device-staff-name");
+          if (inp) inp.focus();
+        }, 80);
+      }
+      syncStickyBarOffsets();
+    }
+
+    function saveInitialDeviceStaffName() {
+      const inp = document.getElementById("input-device-staff-name");
+      const val = (inp ? inp.value : "").trim();
+      if (!val) {
+        showToast("Please enter your full name to continue.");
+        if (inp) inp.focus();
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY_DEVICE_STAFF, val);
+      initDeviceStaffIdentity();
+      showToast(`Registered device as ${val}`);
+    }
+
+    function getActiveActorName() {
+      const devName = getDeviceStaffName();
+      if (devName) return devName;
+      return state.isAdmin ? "Admin" : "Staff";
+    }
+
+    /* =====================================================================
+       ADMIN AUTHENTICATION & ACCESS CONTROL
+    ===================================================================== */
+    function getAdminPassword() {
+      return localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234";
+    }
+
+    function handleAdminButtonClick() {
+      if (state.isAdmin) {
+        state.isAdmin = false;
+        if (state.activeTab !== "staff") {
+          state.activeTab = "staff";
+        }
+        updateAdminUI();
+        renderAll();
+        showToast("Admin locked. Staff mode active.");
+      } else {
+        state.pendingTabAfterLogin = null;
+        openAdminLoginModal("Enter password to unlock Admin controls");
+      }
+    }
+
+    function openAdminLoginModal(subtitle) {
+      const modal = document.getElementById("modal-admin-login");
+      const sub = document.getElementById("admin-login-subtitle");
+      const inp = document.getElementById("input-admin-password");
+      const err = document.getElementById("admin-login-error");
+      if (sub) sub.textContent = subtitle || "Enter password to unlock Admin controls";
+      if (inp) inp.value = "";
+      if (err) err.classList.add("hidden");
+      if (modal) modal.classList.remove("hidden");
+      setTimeout(() => inp && inp.focus(), 60);
+    }
+
+    function closeAdminLoginModal() {
+      const modal = document.getElementById("modal-admin-login");
+      if (modal) modal.classList.add("hidden");
+      state.pendingTabAfterLogin = null;
+    }
+
+    function submitAdminLogin() {
+      const inp = document.getElementById("input-admin-password");
+      const err = document.getElementById("admin-login-error");
+      const entered = inp ? inp.value : "";
+      if (entered === getAdminPassword()) {
+        state.isAdmin = true;
+        const targetTab = state.pendingTabAfterLogin;
+        closeAdminLoginModal();
+        updateAdminUI();
+        if (targetTab) {
+          switchTab(targetTab);
+        } else {
+          renderAll();
+        }
+        showToast("Admin mode unlocked");
+      } else {
+        if (err) err.classList.remove("hidden");
+        if (inp) inp.select();
+      }
+    }
+
+    function openChangePasswordModal() {
+      if (!state.isAdmin) return;
+      document.getElementById("input-new-admin-pwd").value = "";
+      document.getElementById("input-confirm-admin-pwd").value = "";
+      document.getElementById("modal-change-password").classList.remove("hidden");
+    }
+
+    function closeChangePasswordModal() {
+      document.getElementById("modal-change-password").classList.add("hidden");
+    }
+
+    function saveNewAdminPassword() {
+      const p1 = document.getElementById("input-new-admin-pwd").value.trim();
+      const p2 = document.getElementById("input-confirm-admin-pwd").value.trim();
+      if (!p1) {
+        showToast("Password cannot be empty.");
+        return;
+      }
+      if (p1 !== p2) {
+        showToast("Passwords do not match.");
+        return;
+      }
+      localStorage.setItem(STORAGE_KEY_ADMIN_PWD, p1);
+      closeChangePasswordModal();
+      showToast("Admin password updated.");
+    }
+
+    function updateAdminUI() {
+      const lockIcon = document.getElementById("admin-lock-icon");
+      const btnText = document.getElementById("admin-btn-text");
+      const btnToggle = document.getElementById("btn-admin-toggle");
+      const btnPwd = document.getElementById("btn-change-pwd");
+      const badges = document.querySelectorAll(".tab-lock-badge");
+      const prevBtn = document.getElementById("btn-prev-date");
+      const nextBtn = document.getElementById("btn-next-date");
+      const dateInp = document.getElementById("date-picker-input");
+      const todayBadge = document.getElementById("staff-today-badge");
+      const planTmrwBtn = document.getElementById("btn-plan-tomorrow");
+
+      if (state.isAdmin) {
+        if (lockIcon) lockIcon.textContent = "🔓";
+        if (btnText) btnText.textContent = "Lock";
+        if (btnToggle) {
+          btnToggle.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/50 text-emerald-300 text-xs font-bold transition";
+        }
+        if (btnPwd) {
+          btnPwd.classList.remove("hidden");
+          btnPwd.classList.add("inline-flex");
+        }
+        badges.forEach(b => (b.textContent = "🔓"));
+        if (prevBtn) prevBtn.disabled = false;
+        if (nextBtn) nextBtn.disabled = false;
+        if (dateInp) dateInp.disabled = false;
+        if (todayBadge) todayBadge.classList.add("hidden");
+        if (planTmrwBtn) planTmrwBtn.classList.remove("hidden");
+      } else {
+        if (lockIcon) lockIcon.textContent = "🔒";
+        if (btnText) btnText.textContent = "Admin";
+        if (btnToggle) {
+          btnToggle.className = "flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs font-semibold transition";
+        }
+        if (btnPwd) {
+          btnPwd.classList.add("hidden");
+          btnPwd.classList.remove("inline-flex");
+        }
+        badges.forEach(b => (b.textContent = "🔒"));
+        // Restrict non-admin staff to Today Only
+        const today = getTodayStr();
+        if (state.selectedDate !== today) {
+          state.selectedDate = today;
+          setDateUI(today);
+        }
+        if (prevBtn) prevBtn.disabled = true;
+        if (nextBtn) nextBtn.disabled = true;
+        if (dateInp) dateInp.disabled = true;
+        if (todayBadge) todayBadge.classList.remove("hidden");
+        if (planTmrwBtn) planTmrwBtn.classList.add("hidden");
+      }
+      syncStickyBarOffsets();
+    }
+
+    /* =====================================================================
+       TAB & SESSION NAVIGATION
+    ===================================================================== */
+    function switchTab(tabName) {
+      if (tabName !== "staff" && !state.isAdmin) {
+        const labelMap = {
+          plan: "Production Plan",
+          menu: "Weekly Menu Upload",
+          reports: "Reports & Excel"
+        };
+        state.pendingTabAfterLogin = tabName;
+        openAdminLoginModal(`Enter password to open ${labelMap[tabName] || "Admin"}`);
+        return;
+      }
+
+      state.activeTab = tabName;
+      ["staff", "plan", "menu", "reports"].forEach(t => {
+        const sec = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-btn-${t}`);
+        if (sec) sec.classList.toggle("hidden", t !== tabName);
+        if (btn) {
+          if (t === tabName) {
+            btn.className = "tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-blue-600 text-white shadow";
+          } else {
+            btn.className = "tab-nav-btn flex items-center justify-center gap-1.5 px-2 py-2 rounded-lg text-xs sm:text-sm font-bold transition bg-slate-800 text-slate-300 hover:bg-slate-700";
+          }
+        }
+      });
+
+      renderAll();
+      syncStickyBarOffsets();
+    }
+
+    function handleSessionBarClick(sessionName) {
+      state.activeSession = sessionName;
+      updateSessionPillsUI();
+
+      if (state.activeTab === "reports") {
+        const anchor = document.getElementById(`rep-sess-${sessionName}`);
+        if (anchor) {
+          const hdrOffset = (document.getElementById("app-top-header")?.offsetHeight || 118) + (document.getElementById("sticky-session-bar")?.offsetHeight || 50) + 8;
+          const y = anchor.getBoundingClientRect().top + window.scrollY - hdrOffset;
+          window.scrollTo({ top: Math.max(0, y), behavior: "smooth" });
+        }
+      } else {
+        renderAll();
+      }
+    }
+
+    function updateSessionPillsUI() {
+      document.querySelectorAll(".sess-pill").forEach(btn => {
+        const s = btn.getAttribute("data-sess");
+        if (s === state.activeSession) {
+          btn.className = "sess-pill flex-1 min-w-[86px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-blue-600 text-white shadow-sm";
+        } else {
+          btn.className = "sess-pill flex-1 min-w-[86px] py-2 px-3 rounded-lg text-xs sm:text-sm font-extrabold tracking-wide uppercase transition bg-slate-100 text-slate-700 hover:bg-slate-200";
+        }
+      });
+    }
+
+    /* =====================================================================
+       DATE HELPERS & LOCKING (EDITABLE UNTIL SHARED)
+    ===================================================================== */
+    function getTodayStr() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDate(isoStr) {
+      if (!isoStr || !isoStr.includes("-")) return isoStr || "";
+      const [y, m, d] = isoStr.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatSheetDate(isoStr) {
+      if (!isoStr || !isoStr.includes("-")) return isoStr || "";
+      const [y, m, d] = isoStr.split("-");
+      return `${d}-${m}-${y}`;
+    }
+
+    function getDayIndex(isoStr) {
+      const [y, m, d] = isoStr.split("-").map(Number);
+      return new Date(y, m - 1, d).getDay();
+    }
+
+    function setDateUI(isoStr) {
+      const inp = document.getElementById("date-picker-input");
+      const pill = document.getElementById("day-name-pill");
+      if (inp) inp.value = isoStr;
+      if (pill) pill.textContent = SHORT_DAYS[getDayIndex(isoStr)];
+    }
+
+    function changeDateBy(delta) {
+      if (!state.isAdmin) return;
+      const [y, m, d] = state.selectedDate.split("-").map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      const nextIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      state.selectedDate = nextIso;
+      setDateUI(nextIso);
+      renderAll();
+    }
+
+    function onDatePickerChange(val) {
+      if (!val) return;
+      if (!state.isAdmin) {
+        setDateUI(getTodayStr());
+        return;
+      }
+      state.selectedDate = val;
+      setDateUI(val);
+      renderAll();
+    }
+
+    function jumpToTomorrowPlan() {
+      if (!state.isAdmin) {
+        state.pendingTabAfterLogin = "plan";
+        openAdminLoginModal("Enter password to open Production Plan");
+        return;
+      }
+      const [y, m, d] = getTodayStr().split("-").map(Number);
+      const dt = new Date(y, m - 1, d + 1);
+      const tmrw = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+      state.selectedDate = tmrw;
+      setDateUI(tmrw);
+      switchTab("plan");
+      showToast(`Loaded tomorrow (${formatDisplayDate(tmrw)})`);
+    }
+
+    function ensureDayRecord(isoStr) {
+      if (!state.db.dayData) state.db.dayData = {};
+      if (!state.db.dayData[isoStr]) {
+        state.db.dayData[isoStr] = {
+          supervisor: "NATESH",
+          incharge: "RAJENDRA YADAV",
+          reportShared: false,
+          overrideUnlocked: false,
+          sessions: {}
+        };
+      }
+      const dayRec = state.db.dayData[isoStr];
+      if (!dayRec.sessions) dayRec.sessions = {};
+      SESSIONS.forEach(s => {
+        if (!dayRec.sessions[s]) {
+          dayRec.sessions[s] = {
+            headcount: { boys: 46, girls: 75, wardens: 3, mship: 8 },
+            expectedPlates: 132,
+            actualPlates: "",
+            plateWastage: "",
+            items: {}
+          };
+        }
+        if (!dayRec.sessions[s].items) dayRec.sessions[s].items = {};
+        if (!dayRec.sessions[s].headcount) {
+          dayRec.sessions[s].headcount = { boys: 46, girls: 75, wardens: 3, mship: 8 };
+        }
+      });
+      return dayRec;
+    }
+
+    function getSessionRecord(isoStr, sessionName) {
+      const dayRec = ensureDayRecord(isoStr);
+      return dayRec.sessions[sessionName];
+    }
+
+    function getDateLockState(isoStr) {
+      const dayRec = ensureDayRecord(isoStr);
+      if (dayRec.reportShared && !dayRec.overrideUnlocked) {
+        return { locked: true, reason: "Report has been shared and locked." };
+      }
+      return { locked: false, reason: "" };
+    }
+
+    function toggleDateOverrideLock() {
+      if (!state.isAdmin) return;
+      const dayRec = ensureDayRecord(state.selectedDate);
+      dayRec.overrideUnlocked = !dayRec.overrideUnlocked;
+      recordAuditEvent(
+        dayRec.overrideUnlocked ? "Unlocked shared date for editing" : "Re-locked shared date",
+        "ALL",
+        ""
+      );
+      saveAllData();
+      renderAll();
+      showToast(dayRec.overrideUnlocked ? "Date unlocked for Admin editing" : "Date re-locked");
+    }
+
+    function toggleReportSharedStatus(forceLock = null) {
+      const dayRec = ensureDayRecord(state.selectedDate);
+      const nextVal = forceLock !== null ? forceLock : !dayRec.reportShared;
+      dayRec.reportShared = nextVal;
+      if (nextVal) {
+        dayRec.overrideUnlocked = false;
+      }
+      recordAuditEvent(
+        nextVal ? "Shared report & locked date" : "Marked report unshared (unlocked)",
+        "ALL",
+        ""
+      );
+      saveAllData();
+      renderAll();
+      showToast(nextVal ? "Report marked shared & date locked!" : "Report unlocked for editing");
+    }
+
+    function updateLockBannerUI() {
+      const dayRec = ensureDayRecord(state.selectedDate);
+      const lockInfo = getDateLockState(state.selectedDate);
+      const banner = document.getElementById("date-lock-banner");
+      const textEl = document.getElementById("date-lock-banner-text");
+      const overrideBtn = document.getElementById("btn-override-lock");
+      const shareToggleBtn = document.getElementById("btn-toggle-share-lock");
+
+      if (dayRec.reportShared) {
+        banner.classList.remove("hidden");
+        if (lockInfo.locked) {
+          textEl.textContent = `Report for ${formatDisplayDate(state.selectedDate)} was shared and is locked.`;
+          if (state.isAdmin) {
+            overrideBtn.classList.remove("hidden");
+            overrideBtn.textContent = "Unlock Date for Editing";
+          } else {
+            overrideBtn.classList.add("hidden");
+          }
+        } else {
+          textEl.textContent = `Admin Override Active: Editing unlocked for ${formatDisplayDate(state.selectedDate)}.`;
+          if (state.isAdmin) {
+            overrideBtn.classList.remove("hidden");
+            overrideBtn.textContent = "Re-Lock Date";
+          } else {
+            overrideBtn.classList.add("hidden");
+          }
+        }
+      } else {
+        banner.classList.add("hidden");
+      }
+
+      if (shareToggleBtn) {
+        shareToggleBtn.textContent = dayRec.reportShared
+          ? "🔓 Unshare / Unlock Day"
+          : "🔒 Mark Report Shared / Lock Day";
+      }
+    }
+
+    /* =====================================================================
+       UNIFIED MENU & ITEM LIST RESOLUTION ACROSS ALL TABS
+    ===================================================================== */
+    function getBaseMenuForDate(isoStr) {
+      if (state.db.customMenusByDate && state.db.customMenusByDate[isoStr]) {
+        return state.db.customMenusByDate[isoStr];
+      }
+      const dayIdx = getDayIndex(isoStr);
+      const tpl = (state.db.weeklyTemplate && state.db.weeklyTemplate[dayIdx]) || DEFAULT_WEEKLY_TEMPLATE[dayIdx];
+      return tpl || { BREAKFAST: [], LUNCH: [], "HI-TEA": [], DINNER: [] };
+    }
+
+    function ensureCustomDateMenuClone(isoStr) {
+      if (!state.db.customMenusByDate) state.db.customMenusByDate = {};
+      if (!state.db.customMenusByDate[isoStr]) {
+        const base = getBaseMenuForDate(isoStr);
+        const clone = {};
+        SESSIONS.forEach(s => {
+          clone[s] = (base[s] || []).map(it => ({
+            name: String(it.name || "").toUpperCase().trim(),
+            uom: it.uom || "Kg",
+            addedBy: it.addedBy || "",
+            addedAt: it.addedAt || "",
+            order: typeof it.order === "number" ? it.order : undefined
+          }));
+        });
+        state.db.customMenusByDate[isoStr] = clone;
+      }
+      return state.db.customMenusByDate[isoStr];
+    }
+
+    function getUnifiedSessionItems(isoStr, sessionName) {
+      const baseMenu = getBaseMenuForDate(isoStr);
+      const baseList = Array.isArray(baseMenu[sessionName]) ? baseMenu[sessionName] : [];
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      const itemsMap = sessRec.items || {};
+
+      const mergedMap = new Map();
+
+      baseList.forEach((entry, idx) => {
+        const cleanName = String(entry.name || "").toUpperCase().trim();
+        if (!cleanName) return;
+        const rec = itemsMap[cleanName] || {};
+        mergedMap.set(cleanName, {
+          name: cleanName,
+          uom: rec.uom || entry.uom || "Kg",
+          addedBy: rec.addedBy || entry.addedBy || "",
+          addedAt: rec.addedAt || entry.addedAt || "",
+          order: typeof rec.order === "number" ? rec.order : (typeof entry.order === "number" ? entry.order : idx)
+        });
+      });
+
+      // Also include any ad-hoc items saved inside sessRec.items that aren't in baseList yet
+      Object.keys(itemsMap).forEach((rawKey, extraIdx) => {
+        const cleanName = String(rawKey || "").toUpperCase().trim();
+        if (!cleanName) return;
+        const rec = itemsMap[rawKey] || {};
+        if (!mergedMap.has(cleanName)) {
+          mergedMap.set(cleanName, {
+            name: cleanName,
+            uom: rec.uom || "Kg",
+            addedBy: rec.addedBy || "",
+            addedAt: rec.addedAt || "",
+            order: typeof rec.order === "number" ? rec.order : (baseList.length + extraIdx)
+          });
+        }
+      });
+
+      const list = Array.from(mergedMap.values());
+      list.sort((a, b) => a.order - b.order);
+      return list;
+    }
+
+    function persistUnifiedOrder(isoStr, sessionName, orderedList) {
+      const customMenu = ensureCustomDateMenuClone(isoStr);
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      customMenu[sessionName] = orderedList.map((it, idx) => {
+        if (!sessRec.items[it.name]) sessRec.items[it.name] = {};
+        sessRec.items[it.name].uom = it.uom || "Kg";
+        sessRec.items[it.name].order = idx;
+        if (it.addedBy) sessRec.items[it.name].addedBy = it.addedBy;
+        if (it.addedAt) sessRec.items[it.name].addedAt = it.addedAt;
+        return {
+          name: it.name,
+          uom: it.uom || "Kg",
+          addedBy: it.addedBy || "",
+          addedAt: it.addedAt || "",
+          order: idx
+        };
+      });
+    }
+
+    /* =====================================================================
+       UOM HELPERS & WEIGHT EXPRESSION EVALUATOR
+    ===================================================================== */
+    function evalWeightExpr(expr) {
+      if (expr === null || expr === undefined) return 0;
+      const str = String(expr).trim();
+      if (!str) return 0;
+      const cleaned = str.replace(/[^0-9.+]/g, "");
+      if (!cleaned) return 0;
+      return cleaned.split("+").reduce((sum, part) => {
+        const n = parseFloat(part);
+        return sum + (isNaN(n) ? 0 : n);
+      }, 0);
+    }
+
+    function buildUomSelectHTML(currentUom, onchangeCall, disabledAttr = "") {
+      const standards = ["Kg", "Pcs", "Ltr", "Gms", "Ml", "Pkt", "Box"];
+      const norm = currentUom || "Kg";
+      const hasCustom = !standards.includes(norm);
+      let opts = standards
+        .map(u => `<option value="${u}" ${u === norm ? "selected" : ""}>${u}</option>`)
+        .join("");
+      if (hasCustom) {
+        opts += `<option value="${norm}" selected>${norm}</option>`;
+      }
+      opts += `<option value="__CUSTOM__">+ Custom...</option>`;
+      return `<select ${disabledAttr} onchange="${onchangeCall}" class="bg-blue-50 border border-blue-200 text-blue-700 font-bold text-xs rounded-lg px-2 py-1 focus:outline-none focus:ring-1 focus:ring-blue-500">${opts}</select>`;
+    }
+
+    function onItemUomChange(isoStr, sessionName, itemName, selectEl) {
+      let chosen = selectEl.value;
+      if (chosen === "__CUSTOM__") {
+        const custom = prompt("Enter custom unit (e.g. Tray, Tin, Can, Bunch):");
+        if (!custom || !custom.trim()) {
+          renderAll();
+          return;
+        }
+        chosen = custom.trim();
+      }
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      if (!sessRec.items[itemName]) sessRec.items[itemName] = {};
+      sessRec.items[itemName].uom = chosen;
+
+      const list = getUnifiedSessionItems(isoStr, sessionName).map(it =>
+        it.name === itemName ? { ...it, uom: chosen } : it
+      );
+      persistUnifiedOrder(isoStr, sessionName, list);
+      saveAllData();
+      renderAll();
+    }
+
+    /* =====================================================================
+       ADD / REORDER / REMOVE ITEMS (#1 TO #10 + BOTTOM)
+    ===================================================================== */
+    function openAddItemModal(sourceTab) {
+      const lockInfo = getDateLockState(state.selectedDate);
+      if (lockInfo.locked) {
+        showToast("This date is locked. Unlock it first to add items.");
+        return;
+      }
+      state.addModalSourceTab = sourceTab;
+      document.getElementById("add-item-session").value = state.activeSession;
+      document.getElementById("add-item-name").value = "";
+      document.getElementById("add-item-uom").value = "Kg";
+      document.getElementById("add-item-position").value = "BOTTOM";
+      document.getElementById("modal-add-item").classList.remove("hidden");
+      setTimeout(() => document.getElementById("add-item-name").focus(), 60);
+    }
+
+    function closeAddItemModal() {
+      document.getElementById("modal-add-item").classList.add("hidden");
+    }
+
+    function confirmAddMenuItem(presetSession = null) {
+      const lockInfo = getDateLockState(state.selectedDate);
+      if (lockInfo.locked) {
+        showToast("Date is locked.");
+        return;
+      }
+      const sessionName = presetSession || document.getElementById("add-item-session").value;
+      const rawName = document.getElementById("add-item-name").value.trim().toUpperCase();
+      const uom = document.getElementById("add-item-uom").value || "Kg";
+      const posVal = document.getElementById("add-item-position").value;
+
+      if (!rawName) {
+        showToast("Please enter an item name.");
+        return;
+      }
+
+      const actor = getActiveActorName();
+      const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+
+      const currentList = getUnifiedSessionItems(state.selectedDate, sessionName).filter(
+        it => it.name !== rawName
+      );
+
+      const newItemObj = {
+        name: rawName,
+        uom,
+        addedBy: actor,
+        addedAt: nowTime
+      };
+
+      if (posVal === "BOTTOM") {
+        currentList.push(newItemObj);
+      } else {
+        const idx = Math.max(0, Math.min(currentList.length, parseInt(posVal, 10) || 0));
+        currentList.splice(idx, 0, newItemObj);
+      }
+
+      persistUnifiedOrder(state.selectedDate, sessionName, currentList);
+      recordAuditEvent(`Added "${rawName}" (${uom}) at #${posVal === "BOTTOM" ? currentList.length : Number(posVal) + 1}`, sessionName, rawName);
+
+      closeAddItemModal();
+      state.activeSession = sessionName;
+      updateSessionPillsUI();
+      saveAllData();
+      renderAll();
+      showToast(`Added ${rawName} (${uom})`);
+    }
+
+    function moveItemPosition(isoStr, sessionName, itemName, direction) {
+      const lockInfo = getDateLockState(isoStr);
+      if (lockInfo.locked) return;
+
+      const list = getUnifiedSessionItems(isoStr, sessionName);
+      const idx = list.findIndex(it => it.name === itemName);
+      if (idx === -1) return;
+
+      const [item] = list.splice(idx, 1);
+      if (direction === "TOP") {
+        list.unshift(item);
+      } else if (direction === "UP") {
+        list.splice(Math.max(0, idx - 1), 0, item);
+      } else if (direction === "DOWN") {
+        list.splice(Math.min(list.length, idx + 1), 0, item);
+      }
+
+      persistUnifiedOrder(isoStr, sessionName, list);
+      saveAllData();
+      renderAll();
+    }
+
+    function removeMenuItem(isoStr, sessionName, itemName) {
+      const lockInfo = getDateLockState(isoStr);
+      if (lockInfo.locked) return;
+      if (!confirm(`Remove "${itemName}" from ${sessionName}?`)) return;
+
+      const list = getUnifiedSessionItems(isoStr, sessionName).filter(it => it.name !== itemName);
+      persistUnifiedOrder(isoStr, sessionName, list);
+
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      if (sessRec.items && sessRec.items[itemName]) {
+        delete sessRec.items[itemName];
+      }
+
+      recordAuditEvent(`Removed "${itemName}"`, sessionName, itemName);
+      saveAllData();
+      renderAll();
+      showToast(`Removed ${itemName}`);
+    }
+
+    /* =====================================================================
+       RENDER TAB 1: STAFF WEIGHT ENTRY
+    ===================================================================== */
+    function getSessionExpectedPlates(sessRec) {
+      if (sessRec.expectedPlates !== undefined && sessRec.expectedPlates !== null && sessRec.expectedPlates !== "") {
+        return Number(sessRec.expectedPlates) || 0;
+      }
+      const hc = sessRec.headcount || { boys: 46, girls: 75, wardens: 3, mship: 8 };
+      return (Number(hc.boys) || 0) + (Number(hc.girls) || 0) + (Number(hc.wardens) || 0) + (Number(hc.mship) || 0);
+    }
+
+    function onStaffExpectedPlatesChange(val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      sessRec.expectedPlates = val === "" ? 0 : Math.max(0, parseInt(val, 10) || 0);
+      saveAllData();
+    }
+
+    function onStaffActualPlatesChange(val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      sessRec.actualPlates = val === "" ? "" : Math.max(0, parseInt(val, 10) || 0);
+      saveAllData();
+    }
+
+    function onStaffPlateWastageChange(val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      sessRec.plateWastage = val === "" ? "" : Math.max(0, parseFloat(val) || 0);
+      saveAllData();
+    }
+
+    function onStaffItemFieldChange(itemName, field, val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      if (!sessRec.items[itemName]) sessRec.items[itemName] = {};
+      sessRec.items[itemName][field] = val;
+
+      // Live update this card's TOTAL USED display without re-rendering input focus
+      const totalUsedEl = document.getElementById(`staff-used-${CSS.escape(itemName)}`);
+      if (totalUsedEl) {
+        const rec = sessRec.items[itemName];
+        const recv = evalWeightExpr(rec.recvExpr);
+        const extra = parseFloat(rec.extra) || 0;
+        const ret = parseFloat(rec.returned) || 0;
+        const wast = parseFloat(rec.wastage) || 0;
+        const used = Math.max(0, recv + extra - ret - wast);
+        totalUsedEl.textContent = used.toFixed(2);
+      }
+
+      saveAllData();
+    }
+
+    function appendBatchPlus(itemName) {
+      const inp = document.getElementById(`staff-recv-input-${CSS.escape(itemName)}`);
+      if (!inp || inp.disabled) return;
+      const cur = inp.value.trim();
+      if (!cur) {
+        inp.focus();
+        return;
+      }
+      if (!cur.endsWith("+") && !cur.endsWith("+ ")) {
+        inp.value = `${cur} + `;
+        onStaffItemFieldChange(itemName, "recvExpr", inp.value);
+      }
+      inp.focus();
+    }
+
+    function renderStaffTab() {
+      const isoStr = state.selectedDate;
+      const sessionName = state.activeSession;
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      const lockInfo = getDateLockState(isoStr);
+      const disAttr = lockInfo.locked ? "disabled" : "";
+
+      const items = getUnifiedSessionItems(isoStr, sessionName);
+
+      document.getElementById("staff-session-title").textContent = sessionName;
+      document.getElementById("staff-item-count-badge").textContent = `${items.length} items`;
+
+      const addBtn = document.getElementById("btn-staff-add-item");
+      if (addBtn) addBtn.disabled = lockInfo.locked;
+
+      const expInp = document.getElementById("staff-expected-plates");
+      const actInp = document.getElementById("staff-actual-plates");
+      const wastInp = document.getElementById("staff-plate-wastage");
+
+      expInp.value = getSessionExpectedPlates(sessRec);
+      expInp.disabled = lockInfo.locked;
+
+      actInp.value = sessRec.actualPlates !== undefined && sessRec.actualPlates !== "" ? sessRec.actualPlates : "";
+      actInp.disabled = lockInfo.locked;
+
+      wastInp.value = sessRec.plateWastage !== undefined && sessRec.plateWastage !== "" ? sessRec.plateWastage : "";
+      wastInp.disabled = lockInfo.locked;
+
+      const container = document.getElementById("staff-items-container");
+      if (!items.length) {
+        container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No items listed for ${sessionName}. Click <strong>+ Add / Veg Change</strong> to add dishes.</div>`;
+        return;
+      }
+
+      container.innerHTML = items
+        .map((item, idx) => {
+          const rec = (sessRec.items && sessRec.items[item.name]) || {};
+          const uom = rec.uom || item.uom || "Kg";
+          const planned = parseFloat(rec.planned) || 0;
+          const recvExpr = rec.recvExpr || "";
+          const extra = rec.extra !== undefined && rec.extra !== "" ? rec.extra : "";
+          const returned = rec.returned !== undefined && rec.returned !== "" ? rec.returned : "";
+          const wastage = rec.wastage !== undefined && rec.wastage !== "" ? rec.wastage : "";
+
+          const recvTotal = evalWeightExpr(recvExpr);
+          const totalUsed = Math.max(0, recvTotal + (parseFloat(extra) || 0) - (parseFloat(returned) || 0) - (parseFloat(wastage) || 0));
+
+          const addedBadge = item.addedBy
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">+ Added by ${escapeHtml(item.addedBy)}</span>`
+            : "";
+
+          return `
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+              <div class="flex flex-wrap items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-extrabold text-slate-400 font-mono">#${idx + 1}</span>
+                    <span class="text-base font-extrabold text-slate-900">${escapeHtml(item.name)}</span>
+                    ${buildUomSelectHTML(uom, `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(item.name)}', this)`, disAttr)}
+                    ${addedBadge}
+                  </div>
+                  <div class="flex items-center gap-2 mt-1 text-xs text-slate-500">
+                    <span>Planned Indent: <strong class="text-slate-800">${planned > 0 ? planned.toFixed(2) + " " + uom : "-"}</strong></span>
+                    <div class="inline-flex items-center gap-1 ml-1">
+                      <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','TOP')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40" title="Move to Top">Top</button>
+                      <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','UP')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40" title="Move Up">&uarr;</button>
+                      <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','DOWN')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40" title="Move Down">&darr;</button>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="text-right">
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">TOTAL USED</div>
+                  <div class="text-base font-extrabold text-emerald-600 font-mono">
+                    <span id="staff-used-${escapeHtml(item.name)}">${totalUsed.toFixed(2)}</span> <span class="text-xs font-bold">${escapeHtml(uom)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Food Received Batch Expression -->
+              <div class="mt-3">
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Food Received (${escapeHtml(uom)})</label>
+                <div class="flex items-center gap-2">
+                  <input id="staff-recv-input-${escapeHtml(item.name)}" ${disAttr} type="text" inputmode="decimal" value="${escapeHtml(recvExpr)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'recvExpr', this.value)" placeholder="e.g. 20.5 + 5.0" class="flex-1 bg-slate-50 border border-slate-300 rounded-xl px-3.5 py-2.5 text-base font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                  <button ${disAttr} onclick="appendBatchPlus('${escapeJs(item.name)}')" class="w-11 h-11 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-lg font-extrabold shadow-sm transition disabled:opacity-40" title="Add another vessel weight (+)">
+                    +
+                  </button>
+                </div>
+              </div>
+
+              <!-- Extra | Returned | Wastage -->
+              <div class="grid grid-cols-3 gap-2.5 mt-3">
+                <div>
+                  <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">EXTRA (${escapeHtml(uom)})</label>
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(extra)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'extra', this.value)" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold uppercase text-slate-500 mb-1">RETURNED (${escapeHtml(uom)})</label>
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(returned)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'returned', this.value)" placeholder="0.00" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                </div>
+                <div>
+                  <label class="block text-[10px] font-extrabold uppercase text-rose-600 mb-1">WASTAGE (${escapeHtml(uom)})</label>
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(wastage)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'wastage', this.value)" placeholder="0.00" class="w-full bg-rose-50/70 border border-rose-200 rounded-xl px-3 py-2 text-sm font-bold text-rose-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-60" />
+                </div>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    /* =====================================================================
+       RENDER TAB 2: PRODUCTION PLAN
+    ===================================================================== */
+    function updateDayMeta(field, value) {
+      const dayRec = ensureDayRecord(state.selectedDate);
+      dayRec[field] = value;
+      saveAllData();
+    }
+
+    function onHeadcountBreakdownChange(key, val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      if (!sessRec.headcount) sessRec.headcount = { boys: 46, girls: 75, wardens: 3, mship: 8 };
+      sessRec.headcount[key] = Math.max(0, parseInt(val, 10) || 0);
+      const sum =
+        (Number(sessRec.headcount.boys) || 0) +
+        (Number(sessRec.headcount.girls) || 0) +
+        (Number(sessRec.headcount.wardens) || 0) +
+        (Number(sessRec.headcount.mship) || 0);
+      sessRec.expectedPlates = sum;
+      document.getElementById("plan-expected-plates").value = sum;
+      document.getElementById("plan-headcount-badge").textContent = `Expected: ${sum}`;
+      saveAllData();
+    }
+
+    function onPlanExpectedPlatesDirectChange(val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      const num = val === "" ? 0 : Math.max(0, parseInt(val, 10) || 0);
+      sessRec.expectedPlates = num;
+      document.getElementById("plan-headcount-badge").textContent = `Expected: ${num}`;
+      saveAllData();
+    }
+
+    function onPlanPlannedQtyChange(itemName, val) {
+      const sessRec = getSessionRecord(state.selectedDate, state.activeSession);
+      if (!sessRec.items[itemName]) sessRec.items[itemName] = {};
+      sessRec.items[itemName].planned = val === "" ? "" : Math.max(0, parseFloat(val) || 0);
+      saveAllData();
+    }
+
+    function renderPlanTab() {
+      const isoStr = state.selectedDate;
+      const sessionName = state.activeSession;
+      const dayRec = ensureDayRecord(isoStr);
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      const lockInfo = getDateLockState(isoStr);
+      const disAttr = lockInfo.locked ? "disabled" : "";
+
+      document.getElementById("plan-supervisor-input").value = dayRec.supervisor || "NATESH";
+      document.getElementById("plan-incharge-input").value = dayRec.incharge || "RAJENDRA YADAV";
+
+      const hc = sessRec.headcount || { boys: 46, girls: 75, wardens: 3, mship: 8 };
+      const expPlates = getSessionExpectedPlates(sessRec);
+
+      document.getElementById("plan-headcount-title").textContent = `Expected Headcount / Plates (${sessionName})`;
+      document.getElementById("plan-headcount-badge").textContent = `Expected: ${expPlates}`;
+
+      document.getElementById("hc-boys").value = hc.boys ?? 46;
+      document.getElementById("hc-girls").value = hc.girls ?? 75;
+      document.getElementById("hc-wardens").value = hc.wardens ?? 3;
+      document.getElementById("hc-mship").value = hc.mship ?? 8;
+      document.getElementById("plan-expected-plates").value = expPlates;
+
+      ["hc-boys", "hc-girls", "hc-wardens", "hc-mship", "plan-expected-plates"].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = lockInfo.locked;
+      });
+
+      const items = getUnifiedSessionItems(isoStr, sessionName);
+      const listEl = document.getElementById("plan-items-list");
+
+      if (!items.length) {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-slate-500">No items planned for ${sessionName}. Click <strong>+ Add Item</strong> above.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items
+        .map((item, idx) => {
+          const rec = (sessRec.items && sessRec.items[item.name]) || {};
+          const uom = rec.uom || item.uom || "Kg";
+          const plannedVal = rec.planned !== undefined && rec.planned !== "" && Number(rec.planned) > 0 ? rec.planned : "";
+
+          const addedBadge = item.addedBy
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-100 border border-amber-300 text-amber-800 text-[10px] font-bold">+ Added by ${escapeHtml(item.addedBy)}</span>`
+            : "";
+
+          return `
+            <div class="py-3 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="text-xs font-extrabold text-slate-400 font-mono w-6">${idx + 1}.</span>
+                <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(item.name)}</span>
+                ${buildUomSelectHTML(uom, `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(item.name)}', this)`, disAttr)}
+                ${addedBadge}
+              </div>
+
+              <div class="flex items-center gap-1.5 ml-auto">
+                <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','TOP')" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">Top</button>
+                <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','UP')" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">&uarr;</button>
+                <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','DOWN')" class="px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">&darr;</button>
+                <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(plannedVal)}" oninput="onPlanPlannedQtyChange('${escapeJs(item.name)}', this.value)" placeholder="${escapeHtml(uom)}" class="w-24 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-right text-sm font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                <button ${disAttr} onclick="removeMenuItem('${isoStr}','${sessionName}','${escapeJs(item.name)}')" class="w-7 h-7 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 font-bold disabled:opacity-30" title="Remove Item">&times;</button>
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    /* =====================================================================
+       RENDER TAB 3: WEEKLY MENU UPLOAD & MANAGEMENT
+    ===================================================================== */
+    function renderMenuTab() {
+      const isoStr = state.selectedDate;
+      const dayName = DAYS_OF_WEEK[getDayIndex(isoStr)];
+      document.getElementById("menu-editor-date-title").textContent = `Menu for ${formatDisplayDate(isoStr)} (${dayName})`;
+
+      const grid = document.getElementById("menu-sessions-grid");
+      grid.innerHTML = SESSIONS.map(sessionName => {
+        const items = getUnifiedSessionItems(isoStr, sessionName);
+        const rowsHtml = items.length
+          ? items
+              .map(
+                (it, idx) => `
+              <div class="flex items-center justify-between gap-2 py-2 px-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-extrabold text-slate-400 font-mono">${idx + 1}.</span>
+                  <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(it.name)}</span>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  ${buildUomSelectHTML(it.uom || "Kg", `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(it.name)}', this)`)}
+                  <button onclick="removeMenuItem('${isoStr}','${sessionName}','${escapeJs(it.name)}')" class="w-6 h-6 rounded text-slate-400 hover:text-rose-600 font-bold">&times;</button>
+                </div>
+              </div>`
+              )
+              .join("")
+          : `<div class="text-xs text-slate-400 py-4 text-center">No dishes set for ${sessionName}.</div>`;
+
+        return `
+          <div class="border border-slate-200 rounded-2xl p-3.5 bg-white">
+            <div class="flex items-center justify-between pb-2.5 mb-2.5 border-b border-slate-100">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-slate-800">${sessionName}</span>
+              <button onclick="openAddDishForMenuSession('${sessionName}')" class="text-xs font-bold text-blue-600 hover:text-blue-800">
+                + Add Dish
+              </button>
+            </div>
+            <div class="space-y-2">${rowsHtml}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function openAddDishForMenuSession(sessionName) {
+      state.activeSession = sessionName;
+      updateSessionPillsUI();
+      openAddItemModal("menu");
+    }
+
+    function clearCurrentDayMenu() {
+      const isoStr = state.selectedDate;
+      if (!confirm(`Clear all dishes for ${formatDisplayDate(isoStr)}?`)) return;
+      if (!state.db.customMenusByDate) state.db.customMenusByDate = {};
+      state.db.customMenusByDate[isoStr] = {
+        BREAKFAST: [],
+        LUNCH: [],
+        "HI-TEA": [],
+        DINNER: []
+      };
+      const dayRec = ensureDayRecord(isoStr);
+      SESSIONS.forEach(s => {
+        dayRec.sessions[s].items = {};
+      });
+      saveAllData();
+      renderAll();
+      showToast(`Cleared menu for ${formatDisplayDate(isoStr)}`);
+    }
+
+    function resetToDefaultWeeklyMenu() {
+      const isoStr = state.selectedDate;
+      if (!confirm(`Restore default sample menu for ${formatDisplayDate(isoStr)}? (Entered weights will be preserved)`)) return;
+      if (state.db.customMenusByDate && state.db.customMenusByDate[isoStr]) {
+        delete state.db.customMenusByDate[isoStr];
+      }
+      state.db.weeklyTemplate = JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE));
+
+      // Remove stale ad-hoc items that have zero weight/planned values
+      const dayIdx = getDayIndex(isoStr);
+      const defaultDay = DEFAULT_WEEKLY_TEMPLATE[dayIdx];
+      const dayRec = ensureDayRecord(isoStr);
+      SESSIONS.forEach(s => {
+        const defaultNames = new Set((defaultDay[s] || []).map(x => x.name));
+        const itemsMap = dayRec.sessions[s].items || {};
+        Object.keys(itemsMap).forEach(k => {
+          const r = itemsMap[k];
+          const hasData = (parseFloat(r.planned) || 0) > 0 || evalWeightExpr(r.recvExpr) > 0 || (parseFloat(r.wastage) || 0) > 0;
+          if (!defaultNames.has(k) && !hasData) {
+            delete itemsMap[k];
+          }
+        });
+      });
+
+      saveAllData();
+      renderAll();
+      showToast("Restored sample weekly menu.");
+    }
+
+    function saveWeeklyMenuExplicit() {
+      const isoStr = state.selectedDate;
+      const dayIdx = getDayIndex(isoStr);
+      if (!state.db.weeklyTemplate) state.db.weeklyTemplate = JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE));
+
+      const daySnapshot = {};
+      SESSIONS.forEach(s => {
+        daySnapshot[s] = getUnifiedSessionItems(isoStr, s).map((it, idx) => ({
+          name: it.name,
+          uom: it.uom || "Kg",
+          order: idx
+        }));
+      });
+      state.db.weeklyTemplate[dayIdx] = daySnapshot;
+      saveAllData();
+      showToast(`Saved ${DAYS_OF_WEEK[dayIdx]} menu & synced to cloud!`);
+    }
+
+    function openBulkMenuPasteModal() {
+      document.getElementById("modal-bulk-menu").classList.remove("hidden");
+    }
+
+    function closeBulkMenuPasteModal() {
+      document.getElementById("modal-bulk-menu").classList.add("hidden");
+    }
+
+    function applyBulkPastedMenu() {
+      const text = document.getElementById("bulk-menu-textarea").value.trim();
+      if (!text) {
+        showToast("Please paste menu lines first.");
+        return;
+      }
+      const isoStr = state.selectedDate;
+      const customMenu = ensureCustomDateMenuClone(isoStr);
+      const lines = text.split(/\r?\n/);
+
+      lines.forEach(line => {
+        const match = line.match(/^(BREAKFAST|LUNCH|HI-TEA|HITEX|DINNER)\s*[:\-]\s*(.+)$/i);
+        if (!match) return;
+        let sess = match[1].toUpperCase();
+        if (sess === "HITEX") sess = "HI-TEA";
+        const parts = match[2].split(",").map(p => p.trim()).filter(Boolean);
+        customMenu[sess] = parts.map((raw, idx) => {
+          const uomMatch = raw.match(/^(.+?)\s*\(([^)]+)\)$/);
+          const name = (uomMatch ? uomMatch[1] : raw).trim().toUpperCase();
+          const uom = (uomMatch ? uomMatch[2] : "Kg").trim();
+          return { name, uom, order: idx };
+        });
+      });
+
+      saveAllData();
+      closeBulkMenuPasteModal();
+      renderAll();
+      showToast(`Applied pasted menu to ${formatDisplayDate(isoStr)}`);
+    }
+
+    async function handleMenuImageUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const statusEl = document.getElementById("menu-upload-status");
+      const apiKey = (localStorage.getItem(STORAGE_KEY_GEMINI_KEY) || "").trim();
+
+      if (!apiKey) {
+        statusEl.innerHTML = `Loaded <strong>"${escapeHtml(file.name)}"</strong>. To auto-extract dishes from photos, add your Gemini API Key in <strong>⚙️ Settings</strong>, or use <strong>📋 Paste / Import Menu</strong> / edit dishes below.`;
+        showToast("Image selected. Add Gemini API Key in ⚙️ for auto-OCR or edit below.");
+        return;
+      }
+
+      statusEl.textContent = `Scanning "${file.name}" with Gemini Vision AI...`;
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result.split(",")[1]);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        const promptText = `Extract the canteen menu from this image into strict JSON format:
+{"BREAKFAST":[{"name":"DISH","uom":"Kg"}],"LUNCH":[...],"HI-TEA":[...],"DINNER":[...]}.
+Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fryums, Samosa, Puff, Buns), "Ltr" for liquids (Tea, Coffee, Milk), and "Kg" for curries, rice, sambar, rasam, chutney. Return ONLY valid JSON.`;
+
+        const resp = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              contents: [
+                {
+                  parts: [
+                    { text: promptText },
+                    { inlineData: { mimeType: file.type || "image/jpeg", data: base64 } }
+                  ]
+                }
+              ]
+            })
+          }
+        );
+
+        const data = await resp.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        const jsonMatch = rawText.match(/\{[\s\S]*\}/);
+        if (!jsonMatch) throw new Error("Could not parse JSON from image.");
+
+        const parsed = JSON.parse(jsonMatch[0]);
+        const isoStr = state.selectedDate;
+        const customMenu = ensureCustomDateMenuClone(isoStr);
+
+        SESSIONS.forEach(s => {
+          if (Array.isArray(parsed[s]) && parsed[s].length) {
+            customMenu[s] = parsed[s].map((item, idx) => ({
+              name: String(item.name || "").toUpperCase().trim(),
+              uom: item.uom || "Kg",
+              order: idx
+            }));
+          }
+        });
+
+        saveAllData();
+        renderAll();
+        statusEl.textContent = `Extracted & loaded menu from "${file.name}" for ${formatDisplayDate(isoStr)}!`;
+        showToast("Menu extracted from image!");
+      } catch (err) {
+        statusEl.textContent = `Could not auto-extract "${file.name}": ${err.message}. You can use Paste / Import Menu or edit dishes below.`;
+      }
+    }
+
+    /* =====================================================================
+       RENDER TAB 4: REPORTS, INLINE EDITING, WHATSAPP, PNG & EXCEL
+       (STRICTLY EXCLUDES "ADDED BY" METADATA FROM ALL SHARED OUTPUTS)
+    ===================================================================== */
+    function toggleReportFilterMode() {
+      state.reportShowAllItems = !state.reportShowAllItems;
+      const btn = document.getElementById("btn-report-filter-mode");
+      if (btn) {
+        btn.textContent = state.reportShowAllItems ? "Showing: All Day Items" : "Showing: Active Rows Only";
+      }
+      renderReportsTab();
+    }
+
+    function buildDayReportData(isoStr) {
+      const dayRec = ensureDayRecord(isoStr);
+      const sessionsData = [];
+
+      let grandPlanned = 0;
+      let grandRecv = 0;
+      let grandExtra = 0;
+      let grandTotalRecv = 0;
+      let grandReturned = 0;
+      let grandCookedWastage = 0;
+      let grandTotalUsed = 0;
+      let grandExpectedPlates = 0;
+      let grandActualPlates = 0;
+      let grandPlateWastage = 0;
+
+      SESSIONS.forEach(sessionName => {
+        const sessRec = getSessionRecord(isoStr, sessionName);
+        const items = getUnifiedSessionItems(isoStr, sessionName);
+
+        const expPlates = getSessionExpectedPlates(sessRec);
+        const actPlates = sessRec.actualPlates !== undefined && sessRec.actualPlates !== "" ? Number(sessRec.actualPlates) || 0 : 0;
+        const plateWastage = sessRec.plateWastage !== undefined && sessRec.plateWastage !== "" ? parseFloat(sessRec.plateWastage) || 0 : 0;
+
+        grandExpectedPlates += expPlates;
+        grandActualPlates += actPlates;
+        grandPlateWastage += plateWastage;
+
+        const rows = [];
+        items.forEach(item => {
+          const rec = (sessRec.items && sessRec.items[item.name]) || {};
+          const uom = rec.uom || item.uom || "Kg";
+          const planned = parseFloat(rec.planned) || 0;
+          const received = evalWeightExpr(rec.recvExpr);
+          const extra = parseFloat(rec.extra) || 0;
+          const totalRecv = received + extra;
+          const returned = parseFloat(rec.returned) || 0;
+          const cookedWastage = parseFloat(rec.wastage) || 0;
+          const totalUsed = Math.max(0, totalRecv - returned - cookedWastage);
+          const usedPct = totalRecv > 0 ? (totalUsed / totalRecv) * 100 : 0;
+          const wastagePct = totalRecv > 0 ? (cookedWastage / totalRecv) * 100 : 0;
+
+          const isActive = planned > 0 || totalRecv > 0 || returned > 0 || cookedWastage > 0;
+          if (!state.reportShowAllItems && !isActive) return;
+
+          grandPlanned += planned;
+          grandRecv += received;
+          grandExtra += extra;
+          grandTotalRecv += totalRecv;
+          grandReturned += returned;
+          grandCookedWastage += cookedWastage;
+          grandTotalUsed += totalUsed;
+
+          rows.push({
+            name: item.name,
+            uom,
+            planned,
+            received,
+            extra,
+            totalRecv,
+            returned,
+            cookedWastage,
+            totalUsed,
+            usedPct,
+            wastagePct
+          });
+        });
+
+        sessionsData.push({
+          sessionName,
+          expPlates,
+          actPlates,
+          plateWastage,
+          rows
+        });
+      });
+
+      const grandUsedPct = grandTotalRecv > 0 ? (grandTotalUsed / grandTotalRecv) * 100 : 0;
+      const grandWastagePct = grandTotalRecv > 0 ? (grandCookedWastage / grandTotalRecv) * 100 : 0;
+
+      return {
+        isoStr,
+        displayDate: formatDisplayDate(isoStr),
+        dayName: DAYS_OF_WEEK[getDayIndex(isoStr)],
+        supervisor: dayRec.supervisor || "NATESH",
+        incharge: dayRec.incharge || "RAJENDRA YADAV",
+        sessionsData,
+        totals: {
+          grandPlanned,
+          grandRecv,
+          grandExtra,
+          grandTotalRecv,
+          grandReturned,
+          grandCookedWastage,
+          grandTotalUsed,
+          grandUsedPct,
+          grandWastagePct,
+          grandExpectedPlates,
+          grandActualPlates,
+          grandPlateWastage
+        }
+      };
+    }
+
+    function handleReportInlineEdit(sessionName, itemName, field, val) {
+      const lockInfo = getDateLockState(state.selectedDate);
+      if (lockInfo.locked) return;
+      const sessRec = getSessionRecord(state.selectedDate, sessionName);
+
+      if (field === "expectedPlates") {
+        sessRec.expectedPlates = val === "" ? 0 : Math.max(0, parseInt(val, 10) || 0);
+      } else if (field === "actualPlates") {
+        sessRec.actualPlates = val === "" ? "" : Math.max(0, parseInt(val, 10) || 0);
+      } else if (field === "plateWastage") {
+        sessRec.plateWastage = val === "" ? "" : Math.max(0, parseFloat(val) || 0);
+      } else if (itemName) {
+        if (!sessRec.items[itemName]) sessRec.items[itemName] = {};
+        sessRec.items[itemName][field] = val === "" ? "" : Math.max(0, parseFloat(val) || 0);
+      }
+
+      saveAllData();
+      renderReportsTab();
+    }
+
+    function renderReportsTab() {
+      const isoStr = state.selectedDate;
+      const rep = buildDayReportData(isoStr);
+      const lockInfo = getDateLockState(isoStr);
+      const canInlineEdit = state.isAdmin && !lockInfo.locked;
+
+      document.getElementById("rep-title-date").textContent = `Wastage Report of (Date: ${rep.displayDate})`;
+      document.getElementById("rep-right-date").textContent = `DATE: ${rep.displayDate}`;
+      document.getElementById("rep-right-day").textContent = `DAY: ${rep.dayName}`;
+      document.getElementById("rep-foot-supervisor").textContent = rep.supervisor;
+      document.getElementById("rep-foot-incharge").textContent = rep.incharge;
+      document.getElementById("rep-foot-plates").textContent =
+        `EXPECTED PLATES: ${rep.totals.grandExpectedPlates} | ACTUAL PLATES: ${rep.totals.grandActualPlates} | PLATE WASTAGE: ${rep.totals.grandPlateWastage.toFixed(2)} Kg`;
+
+      const tbody = document.getElementById("report-table-body");
+      let html = "";
+
+      rep.sessionsData.forEach(sec => {
+        const expHtml = canInlineEdit
+          ? `<input type="number" min="0" value="${sec.expPlates}" onchange="handleReportInlineEdit('${sec.sessionName}', null, 'expectedPlates', this.value)" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-slate-900 bg-white border border-amber-400 rounded" />`
+          : `<span>${sec.expPlates}</span>`;
+
+        const actHtml = canInlineEdit
+          ? `<input type="number" min="0" value="${sec.actPlates || ""}" placeholder="0" onchange="handleReportInlineEdit('${sec.sessionName}', null, 'actualPlates', this.value)" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-blue-900 bg-white border border-blue-400 rounded" />`
+          : `<span>${sec.actPlates}</span>`;
+
+        const pwHtml = canInlineEdit
+          ? `<input type="number" step="0.01" min="0" value="${sec.plateWastage || ""}" placeholder="0.00" onchange="handleReportInlineEdit('${sec.sessionName}', null, 'plateWastage', this.value)" class="w-16 px-1.5 py-0.5 text-center font-extrabold text-rose-700 bg-white border border-rose-300 rounded" />`
+          : `<span class="text-rose-700">${sec.plateWastage.toFixed(2)}</span>`;
+
+        // Session Banner Row
+        html += `
+          <tr id="rep-sess-${sec.sessionName}" class="bg-amber-100/90 border-t-2 border-b border-amber-300">
+            <td colspan="4" class="px-4 py-2 font-extrabold text-xs tracking-wider text-slate-900 uppercase">
+              ${sec.sessionName}
+            </td>
+            <td colspan="7" class="px-4 py-2 text-right font-extrabold text-xs text-slate-800">
+              Expected Plates: ${expHtml} &nbsp;|&nbsp; Actual Plates: ${actHtml} &nbsp;|&nbsp; Plate Wastage: ${pwHtml} Kg
+            </td>
+          </tr>
+          <tr class="bg-slate-100 border-b border-slate-300 text-[11px] font-extrabold text-slate-600">
+            <th class="px-4 py-2 text-left">Item Name</th>
+            <th class="px-2 py-2 text-center">UOM</th>
+            <th class="px-2 py-2 text-right">Planned</th>
+            <th class="px-2 py-2 text-right">Received</th>
+            <th class="px-2 py-2 text-right">Extra</th>
+            <th class="px-2 py-2 text-right">Total Recv</th>
+            <th class="px-2 py-2 text-right">Returned</th>
+            <th class="px-2 py-2 text-right text-rose-700">Cooked Wastage</th>
+            <th class="px-2 py-2 text-right">Total Used</th>
+            <th class="px-2 py-2 text-right">Used %</th>
+            <th class="px-4 py-2 text-right">Wastage %</th>
+          </tr>
+        `;
+
+        if (!sec.rows.length) {
+          html += `
+            <tr class="border-b border-slate-200">
+              <td colspan="11" class="px-4 py-3 text-center text-xs text-slate-400 italic">No active items in ${sec.sessionName}.</td>
+            </tr>
+          `;
+        } else {
+          sec.rows.forEach(r => {
+            const extraCell = canInlineEdit
+              ? `<input type="number" step="0.01" min="0" value="${r.extra > 0 ? r.extra : ""}" placeholder="-" onchange="handleReportInlineEdit('${sec.sessionName}','${escapeJs(r.name)}','extra',this.value)" class="w-16 text-right px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 font-mono text-xs" />`
+              : (r.extra > 0 ? r.extra.toFixed(2) : "-");
+
+            const retCell = canInlineEdit
+              ? `<input type="number" step="0.01" min="0" value="${r.returned > 0 ? r.returned : ""}" placeholder="-" onchange="handleReportInlineEdit('${sec.sessionName}','${escapeJs(r.name)}','returned',this.value)" class="w-16 text-right px-1.5 py-0.5 rounded border border-slate-300 bg-slate-50 font-mono text-xs" />`
+              : (r.returned > 0 ? r.returned.toFixed(2) : "-");
+
+            const wastCell = canInlineEdit
+              ? `<input type="number" step="0.01" min="0" value="${r.cookedWastage > 0 ? r.cookedWastage : ""}" placeholder="-" onchange="handleReportInlineEdit('${sec.sessionName}','${escapeJs(r.name)}','wastage',this.value)" class="w-16 text-right px-1.5 py-0.5 rounded border border-rose-300 bg-rose-50/60 text-rose-700 font-bold font-mono text-xs" />`
+              : (r.cookedWastage > 0 ? `<span class="text-rose-700 font-bold">${r.cookedWastage.toFixed(2)}</span>` : "-");
+
+            html += `
+              <tr class="border-b border-slate-200 hover:bg-slate-50/80">
+                <td class="px-4 py-2 font-extrabold text-slate-900">${escapeHtml(r.name)}</td>
+                <td class="px-2 py-2 text-center font-bold text-blue-700">${escapeHtml(r.uom)}</td>
+                <td class="px-2 py-2 text-right font-mono text-slate-600">${r.planned > 0 ? r.planned.toFixed(2) : "-"}</td>
+                <td class="px-2 py-2 text-right font-mono font-bold text-slate-900">${r.received > 0 ? r.received.toFixed(2) : "0.00"}</td>
+                <td class="px-2 py-2 text-right font-mono text-slate-700">${extraCell}</td>
+                <td class="px-2 py-2 text-right font-mono font-bold text-slate-900">${r.totalRecv.toFixed(2)}</td>
+                <td class="px-2 py-2 text-right font-mono text-slate-700">${retCell}</td>
+                <td class="px-2 py-2 text-right font-mono">${wastCell}</td>
+                <td class="px-2 py-2 text-right font-mono font-extrabold text-slate-900">${r.totalUsed.toFixed(2)}</td>
+                <td class="px-2 py-2 text-right font-mono font-bold text-emerald-700">${r.usedPct.toFixed(1)}%</td>
+                <td class="px-4 py-2 text-right font-mono font-bold ${r.wastagePct > 5 ? "text-rose-600" : "text-slate-600"}">${r.wastagePct.toFixed(1)}%</td>
+              </tr>
+            `;
+          });
+        }
+      });
+
+      tbody.innerHTML = html;
+
+      // Grand Total Footer Row
+      const t = rep.totals;
+      document.getElementById("report-table-foot").innerHTML = `
+        <tr class="bg-slate-900 text-white font-extrabold text-xs">
+          <td colspan="2" class="px-4 py-2.5 uppercase tracking-wider">GRAND TOTAL (ALL UNITS)</td>
+          <td class="px-2 py-2.5 text-right font-mono">${t.grandPlanned.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono">${t.grandRecv.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono">${t.grandExtra.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono text-blue-300">${t.grandTotalRecv.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono">${t.grandReturned.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono text-rose-400">${t.grandCookedWastage.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono text-emerald-300">${t.grandTotalUsed.toFixed(2)}</td>
+          <td class="px-2 py-2.5 text-right font-mono text-emerald-300">${t.grandUsedPct.toFixed(1)}%</td>
+          <td class="px-4 py-2.5 text-right font-mono text-rose-300">${t.grandWastagePct.toFixed(1)}%</td>
+        </tr>
+      `;
+
+      renderAuditLog();
+    }
+
+    /* =====================================================================
+       INTERNAL ADMIN AUDIT LOG (OUTSIDE REPORT)
+    ===================================================================== */
+    function recordAuditEvent(actionText, sessionName, itemName) {
+      if (!state.db.auditLogs) state.db.auditLogs = [];
+      state.db.auditLogs.unshift({
+        date: state.selectedDate,
+        actor: getActiveActorName(),
+        action: actionText,
+        session: sessionName || "",
+        item: itemName || "",
+        time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+      });
+      if (state.db.auditLogs.length > 250) {
+        state.db.auditLogs = state.db.auditLogs.slice(0, 250);
+      }
+    }
+
+    function renderAuditLog() {
+      const listEl = document.getElementById("audit-log-list");
+      const subEl = document.getElementById("audit-log-subtitle");
+      if (!listEl) return;
+
+      const isoStr = state.selectedDate;
+      if (subEl) subEl.textContent = `Tracks which device/staff member added or modified items on ${formatDisplayDate(isoStr)}`;
+
+      const logs = (state.db.auditLogs || []).filter(l => l.date === isoStr);
+      if (!logs.length) {
+        listEl.innerHTML = `<div class="py-3 text-slate-400 italic">No item additions or lock events logged on ${formatDisplayDate(isoStr)}.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = logs
+        .map(
+          l => `
+        <div class="py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="font-extrabold text-indigo-700">👤 ${escapeHtml(l.actor)}</span>
+            <span class="text-slate-700">— ${escapeHtml(l.action)}</span>
+            ${l.session ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHtml(l.session)}</span>` : ""}
+          </div>
+          <span class="text-[11px] font-mono text-slate-400 shrink-0">${escapeHtml(l.time)}</span>
+        </div>`
+        )
+        .join("");
+    }
+
+    /* =====================================================================
+       WHATSAPP, PNG SNAPSHOT (UNCLIPPED 1020PX), AND EXCEL (.XLSX) EXPORTS
+    ===================================================================== */
+    function buildWhatsAppWastageText(isoStr) {
+      const rep = buildDayReportData(isoStr);
+      let lines = [
+        `*ALVA'S CIS — CHEF'S TOUCH*`,
+        `*Wastage Report — ${rep.displayDate} (${rep.dayName})*`,
+        `Supervisor: ${rep.supervisor} | In-Charge: ${rep.incharge}`,
+        ``
+      ];
+
+      rep.sessionsData.forEach(sec => {
+        lines.push(`*${sec.sessionName}* (Expected Plates: ${sec.expPlates} | Actual Plates: ${sec.actPlates} | Plate Wastage: ${sec.plateWastage.toFixed(2)} Kg)`);
+        sec.rows.forEach(r => {
+          if (r.planned > 0 || r.totalRecv > 0 || r.cookedWastage > 0) {
+            lines.push(
+              `• ${r.name}: Recv ${r.totalRecv.toFixed(2)} ${r.uom} | Used ${r.totalUsed.toFixed(2)} ${r.uom} | Wastage ${r.cookedWastage.toFixed(2)} ${r.uom} (${r.wastagePct.toFixed(1)}%)`
+            );
+          }
+        });
+        lines.push(``);
+      });
+
+      const t = rep.totals;
+      lines.push(`*DAILY SUMMARY*`);
+      lines.push(`Total Expected Plates: ${t.grandExpectedPlates}`);
+      lines.push(`Total Actual Plates: ${t.grandActualPlates}`);
+      lines.push(`Total Plate Wastage: ${t.grandPlateWastage.toFixed(2)} Kg`);
+      lines.push(`Total Food Received: ${t.grandTotalRecv.toFixed(2)} | Total Used: ${t.grandTotalUsed.toFixed(2)} (${t.grandUsedPct.toFixed(1)}%) | Cooked Wastage: ${t.grandCookedWastage.toFixed(2)} (${t.grandWastagePct.toFixed(1)}%)`);
+      return lines.join("\n");
+    }
+
+    function shareWastageWhatsApp() {
+      const msg = buildWhatsAppWastageText(state.selectedDate);
+      toggleReportSharedStatus(true);
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+
+    function copySummaryText() {
+      const msg = buildWhatsAppWastageText(state.selectedDate);
+      navigator.clipboard.writeText(msg).then(() => showToast("Summary copied to clipboard!"));
+    }
+
+    function shareProductionPlanWhatsApp() {
+      const isoStr = state.selectedDate;
+      const dayRec = ensureDayRecord(isoStr);
+      let lines = [
+        `*ALVA'S CIS — PRODUCTION INDENT PLAN*`,
+        `*Date: ${formatDisplayDate(isoStr)} (${DAYS_OF_WEEK[getDayIndex(isoStr)]})*`,
+        `Supervisor: ${dayRec.supervisor || "NATESH"} | In-Charge: ${dayRec.incharge || "RAJENDRA YADAV"}`,
+        ``
+      ];
+
+      SESSIONS.forEach(s => {
+        const sessRec = getSessionRecord(isoStr, s);
+        const items = getUnifiedSessionItems(isoStr, s);
+        lines.push(`*${s}* — Expected Plates: ${getSessionExpectedPlates(sessRec)}`);
+        items.forEach((it, idx) => {
+          const rec = (sessRec.items && sessRec.items[it.name]) || {};
+          const qty = parseFloat(rec.planned) || 0;
+          lines.push(`${idx + 1}. ${it.name}: ${qty > 0 ? qty + " " + (rec.uom || it.uom) : "-"}`);
+        });
+        lines.push(``);
+      });
+
+      window.open(`https://wa.me/?text=${encodeURIComponent(lines.join("\n"))}`, "_blank");
+    }
+
+    async function downloadReportPNG() {
+      renderReportsTab();
+      const sourceCard = document.getElementById("printable-report-card");
+      if (!sourceCard) return;
+
+      showToast("Generating full-width PNG report...");
+
+      // Clone off-screen at 1040px width so all 11 columns capture cleanly with zero horizontal clipping
+      const cloneWrapper = document.createElement("div");
+      cloneWrapper.style.position = "fixed";
+      cloneWrapper.style.left = "-9999px";
+      cloneWrapper.style.top = "0";
+      cloneWrapper.style.width = "1040px";
+      cloneWrapper.style.background = "#ffffff";
+      cloneWrapper.style.zIndex = "-1";
+
+      const clonedCard = sourceCard.cloneNode(true);
+      clonedCard.style.width = "1040px";
+      clonedCard.style.minWidth = "1040px";
+
+      // Convert any inline <input> boxes inside the clone into clean static text values
+      const origInputs = sourceCard.querySelectorAll("input");
+      const cloneInputs = clonedCard.querySelectorAll("input");
+      cloneInputs.forEach((cInp, i) => {
+        const val = origInputs[i] ? origInputs[i].value : cInp.value;
+        const span = document.createElement("span");
+        span.textContent = val !== "" ? val : "-";
+        span.style.fontWeight = "800";
+        cInp.parentNode.replaceChild(span, cInp);
+      });
+
+      cloneWrapper.appendChild(clonedCard);
+      document.body.appendChild(cloneWrapper);
+
+      try {
+        const canvas = await html2canvas(clonedCard, {
+          scale: 2,
+          useCORS: true,
+          backgroundColor: "#ffffff",
+          width: 1040,
+          windowWidth: 1080
+        });
+        document.body.removeChild(cloneWrapper);
+
+        const link = document.createElement("a");
+        link.download = `ALVAS_CIS_Wastage_Report_${state.selectedDate}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+
+        toggleReportSharedStatus(true);
+        showToast("PNG downloaded & date locked!");
+      } catch (err) {
+        if (cloneWrapper.parentNode) document.body.removeChild(cloneWrapper);
+        showToast("Failed to generate PNG: " + err.message);
+      }
+    }
+
+    function buildWorksheetForDate(isoStr) {
+      const rep = buildDayReportData(isoStr);
+      const aoa = [
+        [`ALVA'S CIS — CHEF'S TOUCH WASTAGE REPORT`, "", "", "", "", "", "", "", "", "DATE:", rep.displayDate],
+        [`UNIT: ALVA'S CIS — Production Indent & Wastages`, "", "", "", "", "", "", "", "", "DAY:", rep.dayName],
+        []
+      ];
+
+      rep.sessionsData.forEach(sec => {
+        aoa.push([
+          sec.sessionName,
+          "",
+          "Expected Plates:",
+          sec.expPlates,
+          "Actual Plates:",
+          sec.actPlates,
+          "Plate Wastage (Kg):",
+          sec.plateWastage,
+          "",
+          "",
+          ""
+        ]);
+        aoa.push([
+          "Item Name",
+          "UOM",
+          "Planned",
+          "Received",
+          "Extra",
+          "Total Recv",
+          "Returned",
+          "Cooked Wastage",
+          "Total Used",
+          "Used %",
+          "Wastage %"
+        ]);
+        sec.rows.forEach(r => {
+          aoa.push([
+            r.name,
+            r.uom,
+            Number(r.planned.toFixed(2)),
+            Number(r.received.toFixed(2)),
+            Number(r.extra.toFixed(2)),
+            Number(r.totalRecv.toFixed(2)),
+            Number(r.returned.toFixed(2)),
+            Number(r.cookedWastage.toFixed(2)),
+            Number(r.totalUsed.toFixed(2)),
+            `${r.usedPct.toFixed(1)}%`,
+            `${r.wastagePct.toFixed(1)}%`
+          ]);
+        });
+        aoa.push([]);
+      });
+
+      const t = rep.totals;
+      aoa.push([
+        "GRAND TOTAL (ALL UNITS)",
+        "",
+        Number(t.grandPlanned.toFixed(2)),
+        Number(t.grandRecv.toFixed(2)),
+        Number(t.grandExtra.toFixed(2)),
+        Number(t.grandTotalRecv.toFixed(2)),
+        Number(t.grandReturned.toFixed(2)),
+        Number(t.grandCookedWastage.toFixed(2)),
+        Number(t.grandTotalUsed.toFixed(2)),
+        `${t.grandUsedPct.toFixed(1)}%`,
+        `${t.grandWastagePct.toFixed(1)}%`
+      ]);
+      aoa.push([
+        `SUPERVISOR: ${rep.supervisor}`,
+        "",
+        `EXPECTED PLATES: ${t.grandExpectedPlates}`,
+        "",
+        `ACTUAL PLATES: ${t.grandActualPlates}`,
+        "",
+        `PLATE WASTAGE: ${t.grandPlateWastage.toFixed(2)} Kg`,
+        "",
+        `IN-CHARGE: ${rep.incharge}`,
+        "",
+        ""
+      ]);
+
+      const ws = XLSX.utils.aoa_to_sheet(aoa);
+      ws["!cols"] = [
+        { wch: 26 },
+        { wch: 8 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 12 },
+        { wch: 16 },
+        { wch: 12 },
+        { wch: 10 },
+        { wch: 11 }
+      ];
+      return ws;
+    }
+
+    function exportExcelWorkbook(mode) {
+      const wb = XLSX.utils.book_new();
+      if (mode === "daily") {
+        const ws = buildWorksheetForDate(state.selectedDate);
+        XLSX.utils.book_append_sheet(wb, ws, formatSheetDate(state.selectedDate));
+        XLSX.writeFile(wb, `ALVAS_CIS_Wastage_${formatSheetDate(state.selectedDate)}.xlsx`);
+        showToast("Downloaded Today's Excel (.xlsx)");
+      } else {
+        const monthPrefix = state.selectedDate.slice(0, 7); // YYYY-MM
+        const dates = Object.keys(state.db.dayData || {})
+          .filter(d => d.startsWith(monthPrefix))
+          .sort();
+        if (!dates.includes(state.selectedDate)) dates.push(state.selectedDate);
+        dates.sort();
+
+        dates.forEach(d => {
+          const ws = buildWorksheetForDate(d);
+          XLSX.utils.book_append_sheet(wb, ws, formatSheetDate(d));
+        });
+        XLSX.writeFile(wb, `ALVAS_CIS_Monthly_Wastage_${monthPrefix}.xlsx`);
+        showToast(`Downloaded Monthly Excel (${dates.length} sheets)`);
+      }
+    }
+
+    /* =====================================================================
+       LOCALSTORAGE & LIVE FIREBASE REALTIME DATABASE AUTO-SYNC
+    ===================================================================== */
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY_DATA);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === "object") {
+            state.db.dayData = parsed.dayData || {};
+            state.db.customMenusByDate = parsed.customMenusByDate || {};
+            state.db.weeklyTemplate = parsed.weeklyTemplate || JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE));
+            state.db.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+          }
+        }
+      } catch (e) {
+        console.warn("Local storage load warning:", e);
+      }
+    }
+
+    function saveAllData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.db));
+      } catch (e) {
+        console.warn("Local storage save warning:", e);
+      }
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => pushToFirebase(true), 600);
+    }
+
+    function getFirebaseBaseUrl() {
+      return (localStorage.getItem(STORAGE_KEY_FIREBASE_URL) || DEFAULT_FIREBASE_URL).replace(/\/+$/, "");
+    }
+
+    function setSyncBadge(statusText, isOk = true) {
+      const txt = document.getElementById("sync-status-text");
+      const dot = document.getElementById("sync-dot");
+      if (txt) txt.textContent = statusText;
+      if (dot) {
+        dot.className = isOk
+          ? "w-2 h-2 rounded-full bg-emerald-400 animate-pulse"
+          : "w-2 h-2 rounded-full bg-amber-400";
+      }
+    }
+
+    async function pushToFirebase(silent = false) {
+      const url = `${getFirebaseBaseUrl()}/canteen_cms_v2.json`;
+      try {
+        setSyncBadge("Syncing...", true);
+        const payload = {
+          updatedAt: Date.now(),
+          updatedBy: getActiveActorName(),
+          dayData: state.db.dayData || {},
+          customMenusByDate: state.db.customMenusByDate || {},
+          weeklyTemplate: state.db.weeklyTemplate || DEFAULT_WEEKLY_TEMPLATE,
+          auditLogs: state.db.auditLogs || []
+        };
+        const res = await fetch(url, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        lastCloudTimestamp = payload.updatedAt;
+        setSyncBadge("Live Auto-Sync", true);
+        if (!silent) showToast("Pushed local data to Firebase!");
+      } catch (err) {
+        setSyncBadge("Offline / Local", false);
+        if (!silent) showToast("Sync failed: " + err.message);
+      }
+    }
+
+    async function pullFromFirebase(silent = false) {
+      const url = `${getFirebaseBaseUrl()}/canteen_cms_v2.json`;
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const cloud = await res.json();
+        if (!cloud || typeof cloud !== "object") {
+          setSyncBadge("Live Auto-Sync", true);
+          return;
+        }
+        if (cloud.updatedAt && cloud.updatedAt <= lastCloudTimestamp && silent) {
+          setSyncBadge("Live Auto-Sync", true);
+          return;
+        }
+
+        // Do not interrupt active typing inside an input
+        const activeTag = document.activeElement ? document.activeElement.tagName : "";
+        if (silent && (activeTag === "INPUT" || activeTag === "TEXTAREA" || activeTag === "SELECT")) {
+          return;
+        }
+
+        if (cloud.dayData) state.db.dayData = cloud.dayData;
+        if (cloud.customMenusByDate) state.db.customMenusByDate = cloud.customMenusByDate;
+        if (cloud.weeklyTemplate) state.db.weeklyTemplate = cloud.weeklyTemplate;
+        if (Array.isArray(cloud.auditLogs)) state.db.auditLogs = cloud.auditLogs;
+
+        lastCloudTimestamp = cloud.updatedAt || Date.now();
+        localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.db));
+        setSyncBadge("Live Auto-Sync", true);
+        renderAll();
+        if (!silent) showToast("Pulled latest data from Firebase!");
+      } catch (err) {
+        setSyncBadge("Offline / Local", false);
+        if (!silent) showToast("Cloud pull error: " + err.message);
+      }
+    }
+
+    function forcePushToFirebase() {
+      pushToFirebase(false);
+    }
+
+    function openSettingsModal() {
+      document.getElementById("input-firebase-url").value = getFirebaseBaseUrl();
+      document.getElementById("input-gemini-key").value = localStorage.getItem(STORAGE_KEY_GEMINI_KEY) || "";
+      document.getElementById("modal-settings").classList.remove("hidden");
+    }
+
+    function closeSettingsModal() {
+      document.getElementById("modal-settings").classList.add("hidden");
+    }
+
+    function saveSettingsModal() {
+      const fb = document.getElementById("input-firebase-url").value.trim();
+      const gk = document.getElementById("input-gemini-key").value.trim();
+      if (fb) localStorage.setItem(STORAGE_KEY_FIREBASE_URL, fb);
+      localStorage.setItem(STORAGE_KEY_GEMINI_KEY, gk);
+      closeSettingsModal();
+      showToast("Settings saved!");
+      pullFromFirebase(false);
+    }
+
+    function exportBackupJSON() {
+      const blob = new Blob([JSON.stringify(state.db, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = `ALVAS_CIS_Backup_${state.selectedDate}.json`;
+      a.click();
+    }
+
+    function importBackupJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed && parsed.dayData) {
+            state.db = parsed;
+            saveAllData();
+            renderAll();
+            showToast("Backup restored & synced!");
+          }
+        } catch (e) {
+          showToast("Invalid JSON backup file.");
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    /* =====================================================================
+       MASTER RENDER & ESCAPE HELPERS
+    ===================================================================== */
+    function renderAll() {
+      updateSessionPillsUI();
+      updateLockBannerUI();
+
+      if (state.activeTab === "staff") {
+        renderStaffTab();
+      } else if (state.activeTab === "plan") {
+        renderPlanTab();
+      } else if (state.activeTab === "menu") {
+        renderMenuTab();
+      } else if (state.activeTab === "reports") {
+        renderReportsTab();
+      }
+      syncStickyBarOffsets();
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function escapeJs(str) {
+      return String(str ?? "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    }
+  </script>
+</body>
+</html>
