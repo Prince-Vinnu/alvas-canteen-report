@@ -185,10 +185,16 @@
             </div>
             <p class="text-xs text-slate-500 mt-0.5">Supports batch addition like <span class="font-mono font-semibold text-blue-600">20.20 + 8.52</span></p>
           </div>
-          <button id="btn-staff-add-item" onclick="openAddItemModal('staff')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
-            <span>+</span>
-            <span>Add / Veg Change</span>
-          </button>
+          <div class="flex items-center gap-2 flex-wrap">
+            <button id="btn-staff-layout-toggle" onclick="toggleStaffLayoutMode()" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-800 text-xs font-bold transition flex items-center gap-1.5" title="Switch between Cards and Side-by-Side Columns">
+              <span>↔️</span>
+              <span id="staff-layout-label">Side-by-Side Table</span>
+            </button>
+            <button id="btn-staff-add-item" onclick="openAddItemModal('staff')" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>+</span>
+              <span>Add / Veg Change</span>
+            </button>
+          </div>
         </div>
 
         <!-- 3-Column Session Metrics: Expected Plates | Actual Plates | Plate Wastage -->
@@ -385,9 +391,15 @@
         <!-- Automated Excel (.xlsx) -->
         <div class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 flex flex-col justify-between gap-3">
           <div>
-            <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">AUTOMATED EXCEL (.XLSX)</span>
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-extrabold uppercase tracking-wider text-blue-700">AUTOMATED EXCEL (.XLSX)</span>
+              <button onclick="openExcelPreviewModal()" class="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 text-indigo-700 text-[11px] font-bold transition flex items-center gap-1">
+                <span>👁️</span>
+                <span>Preview Report</span>
+              </button>
+            </div>
             <h3 class="text-base font-extrabold text-slate-900 mt-1">Daily &amp; Full-Month Multi-Tab Excel</h3>
-            <p class="text-xs text-slate-500 mt-0.5">Generates <span class="font-mono">.xlsx</span> sheets (<span class="font-mono">07-12-2026, 08-12-2026...</span>) with live Excel formulas.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Preview before downloading or export <span class="font-mono">.xlsx</span> sheets (<span class="font-mono">07-12-2026, 08-12-2026...</span>).</p>
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button onclick="exportExcelWorkbook('daily')" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-900 text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5">
@@ -677,6 +689,71 @@
     </div>
   </div>
 
+  <!-- =========================================================
+       MODAL 7: EDIT / RENAME MENU ITEM (FIX SPELLING MISTAKES)
+  ========================================================== -->
+  <div id="modal-edit-item-name" class="hidden fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">Edit Item Name</h3>
+          <p id="edit-item-context" class="text-xs text-slate-500">Fix spelling and update across entries</p>
+        </div>
+        <button onclick="closeEditItemNameModal()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Corrected Item Name</label>
+          <input id="input-edit-item-name" type="text" onkeydown="if(event.key==='Enter') confirmEditItemName()" class="w-full border-2 border-blue-500 rounded-xl px-3.5 py-2.5 text-sm font-bold text-slate-900 uppercase focus:outline-none" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Unit of Measure (UOM)</label>
+          <select id="select-edit-item-uom" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm font-bold text-slate-900 bg-white">
+            <option value="Kg">Kg</option>
+            <option value="Pcs">Pcs</option>
+            <option value="Ltr">Ltr</option>
+            <option value="Gms">Gms</option>
+            <option value="Ml">Ml</option>
+            <option value="Pkt">Pkt</option>
+            <option value="Box">Box</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 mt-5">
+        <button onclick="closeEditItemNameModal()" class="py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Cancel</button>
+        <button onclick="confirmEditItemName()" class="py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition">Save Item Name</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       MODAL 8: PREVIEW REPORT BEFORE DOWNLOAD
+  ========================================================== -->
+  <div id="modal-report-preview" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-2xl max-w-6xl w-full max-h-[90vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="px-5 py-3.5 bg-slate-900 text-white flex flex-wrap items-center justify-between gap-2 border-b border-slate-800">
+        <div>
+          <h3 id="preview-modal-title" class="text-base font-extrabold">Report Preview</h3>
+          <p class="text-xs text-slate-300">Review all columns, totals, and plate figures before downloading</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+          <button onclick="exportExcelWorkbook('daily')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+            📄 Download Excel
+          </button>
+          <button onclick="downloadReportPNG()" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold transition">
+            🖼️ Download PNG
+          </button>
+          <button onclick="closeExcelPreviewModal()" class="px-3 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-white text-xs font-bold transition">
+            Close &times;
+          </button>
+        </div>
+      </div>
+      <div id="excel-preview-body" class="p-4 overflow-auto flex-1 bg-slate-50 space-y-4 text-xs"></div>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toast-box" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200">
     <div id="toast-msg" class="bg-slate-900 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-xl border border-slate-700"></div>
@@ -957,6 +1034,8 @@
       pendingTabAfterLogin: null,
       addModalSourceTab: "staff",
       reportShowAllItems: true,
+      staffLayoutMode: localStorage.getItem("alvas_cis_staff_layout") || "table",
+      editingItemTarget: null,
       db: {
         dayData: {},
         customMenusByDate: {},
@@ -1676,6 +1755,156 @@
       renderAll();
     }
 
+    function openEditItemNameModal(isoStr, sessionName, itemName) {
+      const lockInfo = getDateLockState(isoStr);
+      if (lockInfo.locked) {
+        showToast("This date is locked. Unlock it first to edit item names.");
+        return;
+      }
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      const rec = (sessRec.items && sessRec.items[itemName]) || {};
+      const list = getUnifiedSessionItems(isoStr, sessionName);
+      const found = list.find(it => it.name === itemName);
+      const currentUom = rec.uom || (found && found.uom) || "Kg";
+
+      state.editingItemTarget = { isoStr, sessionName, oldName: itemName };
+      document.getElementById("edit-item-context").textContent = `${sessionName} • ${formatDisplayDate(isoStr)}`;
+      const nameInp = document.getElementById("input-edit-item-name");
+      nameInp.value = itemName;
+
+      const uomSel = document.getElementById("select-edit-item-uom");
+      const stdUoms = Array.from(uomSel.options).map(o => o.value);
+      if (!stdUoms.includes(currentUom)) {
+        const opt = document.createElement("option");
+        opt.value = currentUom;
+        opt.textContent = currentUom;
+        uomSel.appendChild(opt);
+      }
+      uomSel.value = currentUom;
+
+      document.getElementById("modal-edit-item-name").classList.remove("hidden");
+      setTimeout(() => {
+        nameInp.focus();
+        nameInp.select();
+      }, 60);
+    }
+
+    function closeEditItemNameModal() {
+      state.editingItemTarget = null;
+      document.getElementById("modal-edit-item-name").classList.add("hidden");
+    }
+
+    function confirmEditItemName() {
+      const target = state.editingItemTarget;
+      if (!target) return;
+      const { isoStr, sessionName, oldName } = target;
+      const nameInp = document.getElementById("input-edit-item-name");
+      const uomSel = document.getElementById("select-edit-item-uom");
+      const nextName = (nameInp ? nameInp.value : "").trim().toUpperCase();
+      const nextUom = (uomSel ? uomSel.value : "Kg") || "Kg";
+
+      if (!nextName) {
+        showToast("Item name cannot be empty.");
+        return;
+      }
+
+      const sessRec = getSessionRecord(isoStr, sessionName);
+      const oldRec = (sessRec.items && sessRec.items[oldName]) ? { ...sessRec.items[oldName] } : {};
+      oldRec.uom = nextUom;
+
+      const currentList = getUnifiedSessionItems(isoStr, sessionName);
+      const updatedList = [];
+
+      currentList.forEach(it => {
+        if (it.name === oldName) {
+          updatedList.push({
+            ...it,
+            name: nextName,
+            uom: nextUom
+          });
+        } else if (it.name === nextName && oldName !== nextName) {
+          // Avoid duplicate entry if renamed to an existing dish name
+        } else {
+          updatedList.push(it);
+        }
+      });
+
+      if (oldName !== nextName) {
+        if (sessRec.items && sessRec.items[oldName]) {
+          delete sessRec.items[oldName];
+        }
+      }
+      sessRec.items[nextName] = oldRec;
+
+      persistUnifiedOrder(isoStr, sessionName, updatedList);
+      if (oldName !== nextName) {
+        recordAuditEvent(`Renamed "${oldName}" to "${nextName}" (${nextUom})`, sessionName, nextName);
+      } else {
+        recordAuditEvent(`Updated UOM for "${nextName}" to ${nextUom}`, sessionName, nextName);
+      }
+
+      closeEditItemNameModal();
+      saveAllData();
+      renderAll();
+      showToast(`Updated "${nextName}"`);
+    }
+
+    function toggleStaffLayoutMode() {
+      state.staffLayoutMode = state.staffLayoutMode === "table" ? "cards" : "table";
+      localStorage.setItem("alvas_cis_staff_layout", state.staffLayoutMode);
+      renderStaffTab();
+      showToast(state.staffLayoutMode === "table" ? "Switched to side-by-side column view" : "Switched to stacked card view");
+    }
+
+    function openExcelPreviewModal() {
+      const rep = buildDayReportData(state.selectedDate);
+      const ws = buildWorksheetForDate(state.selectedDate);
+      const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+
+      document.getElementById("preview-modal-title").textContent =
+        `Report & Excel Preview — ${rep.displayDate} (${rep.dayName})`;
+
+      const rowsHtml = aoa
+        .map(row => {
+          const nonEmpty = row.some(c => String(c ?? "").trim() !== "");
+          if (!nonEmpty) {
+            return `<tr><td colspan="11" class="h-2 bg-slate-100"></td></tr>`;
+          }
+          const firstCell = String(row[0] ?? "");
+          const isBanner = SESSIONS.includes(firstCell.trim().toUpperCase());
+          const isGrandTotal = firstCell.startsWith("GRAND TOTAL");
+          const isHeaderRow = firstCell === "Item Name";
+
+          let trClass = "bg-white border-b border-slate-200";
+          if (isBanner) trClass = "bg-amber-100 font-extrabold text-slate-900 border-t border-b border-amber-300";
+          else if (isGrandTotal) trClass = "bg-slate-900 text-white font-extrabold";
+          else if (isHeaderRow) trClass = "bg-slate-200/80 font-extrabold text-slate-700 border-b border-slate-300";
+
+          const cellsHtml = Array.from({ length: 11 }, (_, idx) => {
+            const val = row[idx] !== undefined ? String(row[idx]) : "";
+            const alignClass = idx === 0 ? "text-left font-bold" : idx === 1 ? "text-center" : "text-right font-mono";
+            return `<td class="px-2.5 py-1.5 whitespace-nowrap ${alignClass}">${escapeHtml(val)}</td>`;
+          }).join("");
+
+          return `<tr class="${trClass}">${cellsHtml}</tr>`;
+        })
+        .join("");
+
+      document.getElementById("excel-preview-body").innerHTML = `
+        <div class="bg-white rounded-xl border border-slate-300 overflow-x-auto shadow-sm">
+          <table class="w-full border-collapse text-xs">
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+
+      document.getElementById("modal-report-preview").classList.remove("hidden");
+    }
+
+    function closeExcelPreviewModal() {
+      document.getElementById("modal-report-preview").classList.add("hidden");
+    }
+
     function removeMenuItem(isoStr, sessionName, itemName) {
       const lockInfo = getDateLockState(isoStr);
       if (lockInfo.locked) return;
@@ -1771,6 +2000,11 @@
       document.getElementById("staff-session-title").textContent = sessionName;
       document.getElementById("staff-item-count-badge").textContent = `${items.length} items`;
 
+      const layoutLabel = document.getElementById("staff-layout-label");
+      if (layoutLabel) {
+        layoutLabel.textContent = state.staffLayoutMode === "table" ? "Card View" : "Side-by-Side Table";
+      }
+
       const addBtn = document.getElementById("btn-staff-add-item");
       if (addBtn) addBtn.disabled = lockInfo.locked;
 
@@ -1790,6 +2024,87 @@
       const container = document.getElementById("staff-items-container");
       if (!items.length) {
         container.innerHTML = `<div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">No items listed for ${sessionName}. Click <strong>+ Add / Veg Change</strong> to add dishes.</div>`;
+        return;
+      }
+
+      if (state.staffLayoutMode === "table") {
+        const tableRows = items
+          .map((item, idx) => {
+            const rec = (sessRec.items && sessRec.items[item.name]) || {};
+            const uom = rec.uom || item.uom || "Kg";
+            const planned = parseFloat(rec.planned) || 0;
+            const recvExpr = rec.recvExpr || "";
+            const extra = rec.extra !== undefined && rec.extra !== "" ? rec.extra : "";
+            const returned = rec.returned !== undefined && rec.returned !== "" ? rec.returned : "";
+            const wastage = rec.wastage !== undefined && rec.wastage !== "" ? rec.wastage : "";
+            const recvTotal = evalWeightExpr(recvExpr);
+            const totalUsed = Math.max(0, recvTotal + (parseFloat(extra) || 0) - (parseFloat(returned) || 0) - (parseFloat(wastage) || 0));
+
+            const addedBadge = item.addedBy
+              ? `<span class="inline-flex items-center px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">+ ${escapeHtml(item.addedBy)}</span>`
+              : "";
+
+            return `
+              <tr class="border-b border-slate-200 hover:bg-slate-50/80">
+                <td class="px-3 py-2.5 font-mono text-xs font-extrabold text-slate-400">#${idx + 1}</td>
+                <td class="px-3 py-2.5">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="text-xs sm:text-sm font-extrabold text-slate-900">${escapeHtml(item.name)}</span>
+                <button ${disAttr} onclick="openEditItemNameModal('${isoStr}','${sessionName}','${escapeJs(item.name)}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-bold transition disabled:opacity-40" title="Edit Item Name">✏️</button>
+                    <button ${disAttr} onclick="openEditItemNameModal('${isoStr}','${sessionName}','${escapeJs(item.name)}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-bold transition disabled:opacity-40" title="Edit Item Name">✏️ Edit</button>
+                    ${addedBadge}
+                  </div>
+                  <div class="flex items-center gap-1 mt-1">
+                    <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','TOP')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">Top</button>
+                    <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','UP')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">&uarr;</button>
+                    <button ${disAttr} onclick="moveItemPosition('${isoStr}','${sessionName}','${escapeJs(item.name)}','DOWN')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-slate-200 text-[10px] font-bold text-slate-600 disabled:opacity-40">&darr;</button>
+                  </div>
+                </td>
+                <td class="px-2 py-2.5 text-center">${buildUomSelectHTML(uom, `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(item.name)}', this)`, disAttr)}</td>
+                <td class="px-2 py-2.5 text-right font-mono text-xs font-bold text-slate-600">${planned > 0 ? planned.toFixed(2) : "-"}</td>
+                <td class="px-2 py-2.5">
+                  <div class="flex items-center gap-1">
+                    <input id="staff-recv-input-${escapeHtml(item.name)}" ${disAttr} type="text" inputmode="decimal" value="${escapeHtml(recvExpr)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'recvExpr', this.value)" placeholder="20.5 + 5.0" class="w-32 sm:w-36 bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm font-extrabold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                    <button ${disAttr} onclick="appendBatchPlus('${escapeJs(item.name)}')" class="w-8 h-8 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-sm font-extrabold transition disabled:opacity-40" title="Add vessel (+)">+</button>
+                  </div>
+                </td>
+                <td class="px-2 py-2.5">
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(extra)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'extra', this.value)" placeholder="0.00" class="w-20 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-right text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                </td>
+                <td class="px-2 py-2.5">
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(returned)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'returned', this.value)" placeholder="0.00" class="w-20 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-right text-xs font-bold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60" />
+                </td>
+                <td class="px-2 py-2.5">
+                  <input ${disAttr} type="number" step="0.01" min="0" value="${escapeHtml(wastage)}" oninput="onStaffItemFieldChange('${escapeJs(item.name)}', 'wastage', this.value)" placeholder="0.00" class="w-20 bg-rose-50/70 border border-rose-200 rounded-lg px-2 py-1.5 text-right text-xs font-bold text-rose-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-60" />
+                </td>
+                <td class="px-3 py-2.5 text-right font-mono text-xs sm:text-sm font-extrabold text-emerald-600 whitespace-nowrap">
+                  <span id="staff-used-${escapeHtml(item.name)}">${totalUsed.toFixed(2)}</span> <span class="text-[11px]">${escapeHtml(uom)}</span>
+                </td>
+              </tr>
+            `;
+          })
+          .join("");
+
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-x-auto">
+            <table class="w-full border-collapse text-xs min-w-[820px]">
+              <thead>
+                <tr class="bg-slate-900 text-white text-[11px] font-extrabold uppercase tracking-wider">
+                  <th class="px-3 py-2.5 text-left">#</th>
+                  <th class="px-3 py-2.5 text-left">Item Name</th>
+                  <th class="px-2 py-2.5 text-center">UOM</th>
+                  <th class="px-2 py-2.5 text-right">Planned</th>
+                  <th class="px-2 py-2.5 text-left">Received (Batch +)</th>
+                  <th class="px-2 py-2.5 text-right">Extra</th>
+                  <th class="px-2 py-2.5 text-right">Returned</th>
+                  <th class="px-2 py-2.5 text-right text-rose-300">Wastage</th>
+                  <th class="px-3 py-2.5 text-right text-emerald-300">Total Used</th>
+                </tr>
+              </thead>
+              <tbody>${tableRows}</tbody>
+            </table>
+          </div>
+        `;
         return;
       }
 
@@ -1817,6 +2132,7 @@
                   <div class="flex items-center gap-2 flex-wrap">
                     <span class="text-xs font-extrabold text-slate-400 font-mono">#${idx + 1}</span>
                     <span class="text-base font-extrabold text-slate-900">${escapeHtml(item.name)}</span>
+                    <button ${disAttr} onclick="openEditItemNameModal('${isoStr}','${sessionName}','${escapeJs(item.name)}')" class="px-2 py-0.5 rounded-lg bg-slate-100 hover:bg-blue-100 text-slate-700 hover:text-blue-700 text-[11px] font-bold transition disabled:opacity-40">✏️ Edit Name</button>
                     ${buildUomSelectHTML(uom, `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(item.name)}', this)`, disAttr)}
                     ${addedBadge}
                   </div>
@@ -1996,6 +2312,7 @@
                 <div class="flex items-center gap-2 min-w-0">
                   <span class="text-xs font-extrabold text-slate-400 font-mono">${idx + 1}.</span>
                   <span class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(it.name)}</span>
+                  <button onclick="openEditItemNameModal('${isoStr}','${sessionName}','${escapeJs(it.name)}')" class="px-1.5 py-0.5 rounded bg-slate-100 hover:bg-blue-100 text-slate-600 hover:text-blue-700 text-[10px] font-bold shrink-0" title="Edit Item Name">✏️</button>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
                   ${buildUomSelectHTML(it.uom || "Kg", `onItemUomChange('${isoStr}','${sessionName}','${escapeJs(it.name)}', this)`)}
