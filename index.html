@@ -2151,12 +2151,33 @@
           reader.readAsDataURL(file);
         });
 
-        const promptText = `Extract the canteen menu from this image into strict JSON format:
-{"BREAKFAST":[{"name":"DISH","uom":"Kg"}],"LUNCH":[...],"HI-TEA":[...],"DINNER":[...]}.
-Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fryums, Samosa, Puff, Buns), "Ltr" for liquids (Tea, Coffee, Milk), and "Kg" for curries, rice, sambar, rasam, chutney. Return ONLY valid JSON.`;
+        const promptText = `Extract the canteen menu from this image into strict JSON.
+If the image shows a 7-day weekly menu chart (Monday to Sunday, or specific dates like 14-12-2026 to 20-12-2026), return:
+{
+  "isWeekly": true,
+  "days": {
+    "Monday": {"date": "YYYY-MM-DD or empty if not shown", "BREAKFAST":[{"name":"DISH","uom":"Kg"}],"LUNCH":[...],"HI-TEA":[...],"DINNER":[...]},
+    "Tuesday": {...},
+    "Wednesday": {...},
+    "Thursday": {...},
+    "Friday": {...},
+    "Saturday": {...},
+    "Sunday": {...}
+  }
+}
+If the image shows only a single day menu, return:
+{
+  "isWeekly": false,
+  "BREAKFAST":[{"name":"DISH","uom":"Kg"}],"LUNCH":[...],"HI-TEA":[...],"DINNER":[...]
+}
+Rules:
+- Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fryums, Samosa, Puff, Buns, Bonda, Bajji).
+- Use UOM "Ltr" for liquids (Tea, Coffee, Milk, Juice, Buttermilk).
+- Use UOM "Kg" for curries, rice, bath, pulav, sambar, rasam, chutney, curd, pickle, payasa, sheera.
+- Keep dish names uppercase. Return ONLY valid JSON.`;
 
         const resp = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -2168,34 +2189,110 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
                     { inlineData: { mimeType: file.type || "image/jpeg", data: base64 } }
                   ]
                 }
-              ]
+              ],
+              generationConfig: {
+                responseMimeType: "application/json"
+              }
             })
           }
         );
 
         const data = await resp.json();
+        if (!resp.ok || data.error) {
+          throw new Error(data?.error?.message || `HTTP ${resp.status}`);
+        }
         const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         const jsonMatch = rawText.match(/\{[\s\S]*\}/);
         if (!jsonMatch) throw new Error("Could not parse JSON from image.");
 
         const parsed = JSON.parse(jsonMatch[0]);
-        const isoStr = state.selectedDate;
-        const customMenu = ensureCustomDateMenuClone(isoStr);
+        const dayNameToIdx = {
+          sunday: 0, sun: 0,
+          monday: 1, mon: 1,
+          tuesday: 2, tue: 2, tues: 2,
+          wednesday: 3, wed: 3,
+          thursday: 4, thu: 4, thur: 4, thurs: 4,
+          friday: 5, fri: 5,
+          saturday: 6, sat: 6
+        };
 
-        SESSIONS.forEach(s => {
-          if (Array.isArray(parsed[s]) && parsed[s].length) {
-            customMenu[s] = parsed[s].map((item, idx) => ({
+        const normalizeSessionItems = (arr) =>
+          (Array.isArray(arr) ? arr : [])
+            .filter(item => item && String(item.name || "").trim())
+            .map((item, idx) => ({
               name: String(item.name || "").toUpperCase().trim(),
               uom: item.uom || "Kg",
               order: idx
             }));
-          }
-        });
 
-        saveAllData();
-        renderAll();
-        statusEl.textContent = `Extracted & loaded menu from "${file.name}" for ${formatDisplayDate(isoStr)}!`;
-        showToast("Menu extracted from image!");
+        if (parsed.days && typeof parsed.days === "object") {
+          if (!state.db.weeklyTemplate) {
+            state.db.weeklyTemplate = JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE));
+          }
+          if (!state.db.customMenusByDate) {
+            state.db.customMenusByDate = {};
+          }
+
+          // Compute Monday..Sunday dates of the week containing state.selectedDate as fallback
+          const [sy, sm, sd] = state.selectedDate.split("-").map(Number);
+          const selDateObj = new Date(sy, sm - 1, sd);
+          const selDow = selDateObj.getDay(); // 0=Sun..6=Sat
+          const diffToMon = selDow === 0 ? -6 : 1 - selDow;
+          const weekMonObj = new Date(sy, sm - 1, sd + diffToMon);
+
+          let populatedDaysCount = 0;
+
+          Object.entries(parsed.days).forEach(([dayKey, dayObj]) => {
+            if (!dayObj || typeof dayObj !== "object") return;
+            const normKey = dayKey.toLowerCase().trim();
+            const dayIdx = dayNameToIdx[normKey];
+            if (dayIdx === undefined) return;
+
+            const daySessions = {};
+            let hasAnyItem = false;
+            SESSIONS.forEach(s => {
+              const items = normalizeSessionItems(dayObj[s]);
+              daySessions[s] = items;
+              if (items.length) hasAnyItem = true;
+            });
+            if (!hasAnyItem) return;
+
+            // Update weekly template for that weekday
+            state.db.weeklyTemplate[dayIdx] = JSON.parse(JSON.stringify(daySessions));
+
+            // Determine exact ISO date (from OCR date if valid YYYY-MM-DD, else matching weekday of selected week)
+            let targetIso = "";
+            if (typeof dayObj.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(dayObj.date.trim())) {
+              targetIso = dayObj.date.trim();
+            } else {
+              const offsetFromMon = dayIdx === 0 ? 6 : dayIdx - 1;
+              const dt = new Date(weekMonObj.getFullYear(), weekMonObj.getMonth(), weekMonObj.getDate() + offsetFromMon);
+              targetIso = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
+            }
+
+            state.db.customMenusByDate[targetIso] = JSON.parse(JSON.stringify(daySessions));
+            populatedDaysCount++;
+          });
+
+          saveAllData();
+          renderAll();
+          statusEl.textContent = `Extracted & populated all ${populatedDaysCount} days from "${file.name}" into Weekly Menu & synced to cloud!`;
+          showToast(`All ${populatedDaysCount} days populated from chart!`);
+        } else {
+          const isoStr = state.selectedDate;
+          const customMenu = ensureCustomDateMenuClone(isoStr);
+
+          SESSIONS.forEach(s => {
+            if (Array.isArray(parsed[s]) && parsed[s].length) {
+              customMenu[s] = normalizeSessionItems(parsed[s]);
+            }
+          });
+
+          saveAllData();
+          renderAll();
+          statusEl.textContent = `Extracted & loaded menu from "${file.name}" for ${formatDisplayDate(isoStr)}!`;
+          showToast("Menu extracted from image!");
+        }
       } catch (err) {
         statusEl.textContent = `Could not auto-extract "${file.name}": ${err.message}. You can use Paste / Import Menu or edit dishes below.`;
       }
