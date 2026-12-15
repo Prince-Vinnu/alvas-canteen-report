@@ -961,7 +961,8 @@
         dayData: {},
         customMenusByDate: {},
         weeklyTemplate: JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE)),
-        auditLogs: []
+        auditLogs: [],
+        adminPassword: localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234"
       }
     };
 
@@ -1056,7 +1057,7 @@
        ADMIN AUTHENTICATION & ACCESS CONTROL
     ===================================================================== */
     function getAdminPassword() {
-      return localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234";
+      return (state.db && state.db.adminPassword) || localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234";
     }
 
     function handleAdminButtonClick() {
@@ -1136,8 +1137,10 @@
         return;
       }
       localStorage.setItem(STORAGE_KEY_ADMIN_PWD, p1);
+      state.db.adminPassword = p1;
+      saveAllData();
       closeChangePasswordModal();
-      showToast("Admin password updated.");
+      showToast("Admin password updated & synced to cloud!");
     }
 
     function updateAdminUI() {
@@ -2758,6 +2761,10 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
             state.db.customMenusByDate = parsed.customMenusByDate || {};
             state.db.weeklyTemplate = parsed.weeklyTemplate || JSON.parse(JSON.stringify(DEFAULT_WEEKLY_TEMPLATE));
             state.db.auditLogs = Array.isArray(parsed.auditLogs) ? parsed.auditLogs : [];
+            if (parsed.adminPassword) {
+              state.db.adminPassword = parsed.adminPassword;
+              localStorage.setItem(STORAGE_KEY_ADMIN_PWD, parsed.adminPassword);
+            }
           }
         }
       } catch (e) {
@@ -2800,7 +2807,8 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
           dayData: state.db.dayData || {},
           customMenusByDate: state.db.customMenusByDate || {},
           weeklyTemplate: state.db.weeklyTemplate || DEFAULT_WEEKLY_TEMPLATE,
-          auditLogs: state.db.auditLogs || []
+          auditLogs: state.db.auditLogs || [],
+          adminPassword: getAdminPassword()
         };
         const res = await fetch(url, {
           method: "PUT",
@@ -2842,6 +2850,10 @@ Use UOM "Pcs" for countable items (Idli, Vada, Dosa, Chapathi, Poori, Papad, Fry
         if (cloud.customMenusByDate) state.db.customMenusByDate = cloud.customMenusByDate;
         if (cloud.weeklyTemplate) state.db.weeklyTemplate = cloud.weeklyTemplate;
         if (Array.isArray(cloud.auditLogs)) state.db.auditLogs = cloud.auditLogs;
+        if (cloud.adminPassword) {
+          state.db.adminPassword = cloud.adminPassword;
+          localStorage.setItem(STORAGE_KEY_ADMIN_PWD, cloud.adminPassword);
+        }
 
         lastCloudTimestamp = cloud.updatedAt || Date.now();
         localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(state.db));
