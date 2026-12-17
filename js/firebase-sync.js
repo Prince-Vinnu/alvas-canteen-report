@@ -47,11 +47,29 @@
       }
     }
 
+    
+    function sanitizeForFirebase(val) {
+      if (Array.isArray(val)) {
+        return val.map(item => sanitizeForFirebase(item));
+      }
+      if (val && typeof val === "object") {
+        const cleanObj = {};
+        Object.entries(val).forEach(([k, v]) => {
+          if (v === undefined) return;
+          const safeKey = String(k).replace(/[.$#\[\]/]/g, "_").trim();
+          if (!safeKey) return;
+          cleanObj[safeKey] = sanitizeForFirebase(v);
+        });
+        return cleanObj;
+      }
+      return val;
+    }
+
     async function pushToFirebase(silent = false) {
       const url = `${getFirebaseBaseUrl()}/alvas_canteen.json`;
       try {
         setSyncBadge("Syncing...", true);
-        const payload = {
+        const payload = sanitizeForFirebase({
           updatedAt: Date.now(),
           updatedBy: getActiveActorName(),
           dayData: state.db.dayData || {},
@@ -59,7 +77,7 @@
           weeklyTemplate: state.db.weeklyTemplate || DEFAULT_WEEKLY_TEMPLATE,
           auditLogs: state.db.auditLogs || [],
           adminPassword: getAdminPassword()
-        };
+        });
         const res = await fetch(url, {
           method: "PUT",
           headers: { "Content-Type": "application/json" },
@@ -158,9 +176,10 @@
         }
         if (cloud.weeklyTemplate) state.db.weeklyTemplate = cloud.weeklyTemplate;
         if (Array.isArray(cloud.auditLogs)) state.db.auditLogs = cloud.auditLogs;
-        if (cloud.adminPassword) {
-          state.db.adminPassword = cloud.adminPassword;
-          localStorage.setItem(STORAGE_KEY_ADMIN_PWD, cloud.adminPassword);
+        if (typeof cloud.adminPassword === "string" && cloud.adminPassword.trim() !== "") {
+          const cleanPwd = cloud.adminPassword.trim();
+          state.db.adminPassword = cleanPwd;
+          localStorage.setItem(STORAGE_KEY_ADMIN_PWD, cleanPwd);
         }
 
         lastCloudTimestamp = cloud.updatedAt || Date.now();

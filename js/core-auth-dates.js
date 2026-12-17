@@ -85,7 +85,10 @@
        ADMIN AUTHENTICATION & ACCESS CONTROL
     ===================================================================== */
     function getAdminPassword() {
-      return (state.db && state.db.adminPassword) || localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234";
+      if (state.db && typeof state.db.adminPassword === "string" && state.db.adminPassword.trim() !== "") {
+        return state.db.adminPassword.trim();
+      }
+      return (localStorage.getItem(STORAGE_KEY_ADMIN_PWD) || "1234").trim();
     }
 
     function handleAdminButtonClick() {
