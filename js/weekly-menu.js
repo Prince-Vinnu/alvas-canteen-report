@@ -198,7 +198,7 @@ Rules:
 - Use UOM "Kg" for curries, rice, bath, pulav, sambar, rasam, chutney, curd, pickle, payasa, sheera.
 - Keep dish names uppercase. Return ONLY valid JSON.`;
 
-        const modelsToTry = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"];
+        const modelsToTry = ["gemini-3.5-flash-lite"];
         let data = null;
         let lastErrMsg = "";
 
